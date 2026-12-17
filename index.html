@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIRA 2.0</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #eef3f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.contenedor {
+    background: white;
+    padding: 40px;
+    border-radius: 16px;
+    text-align: center;
+    width: 85%;
+    max-width: 450px;
+    box-shadow: 0 5px 20px #0002;
+}
+
+h1 {
+    color: #1554a0;
+    font-size: 48px;
+}
+
+button {
+    background: #1554a0;
+    color: white;
+    border: none;
+    padding: 16px;
+    margin: 10px 0;
+    width: 100%;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 17px;
+}
+
+button:hover {
+    background: #2678da;
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+<h1>SIRA 2.0</h1>
+
+<h3>Sistema Inteligente para el Desarrollo del Razonamiento Algebraico</h3>
+
+<p>Bienvenido a nuestra plataforma educativa</p>
+
+<button onclick="acceso('docente')">
+Acceso para docentes
+</button>
+
+<button onclick="acceso('estudiante')">
+Acceso para estudiantes
+</button>
+
+<p id="mensaje" role="status"></p>
+
+</div>
+
+<script>
+function acceso(tipo) {
+    document.getElementById("mensaje").textContent =
+        "Has seleccionado el acceso para " + tipo;
+}
+</script>
+
+</body>
+</html>
