@@ -1,1 +1,17 @@
-
+[
+  {
+    "matricula": "1001",
+    "nombre": "Ana Lopez",
+    "grupo": "1A"
+  },
+  {
+    "matricula": "1002",
+    "nombre": "Carlos Perez",
+    "grupo": "1A"
+  },
+  {
+    "matricula": "1003",
+    "nombre": "Maria Garcia",
+    "grupo": "1B"
+  }
+]
