@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Acceso de estudiantes - SIRA 2.0</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #071b36, #1554a0);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.contenedor {
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+    max-width: 450px;
+    width: 100%;
+    box-shadow: 0 8px 25px #0004;
+}
+
+.logo {
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+}
+
+h2 {
+    color: #1554a0;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+label {
+    display: block;
+    text-align: left;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #1554a0;
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2678da;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid orange;
+}
+
+#resultado {
+    margin-top: 20px;
+    font-weight: bold;
+}
+
+.exito {
+    color: #087c3b;
+}
+
+.error {
+    color: #bd2020;
+}
+
+.oculto {
+    display: none;
+}
+</style>
+
+</head>
+
+<body>
+
+<main class="contenedor">
+
+<img src="logo-sira.jpg.jpeg"
+     class="logo"
+     alt="Logotipo SIRA">
+
+<h2>Acceso para estudiantes</h2>
+
+<p>Introduce tus datos para comenzar.</p>
+
+<form id="formulario">
+
+    <label for="nombre">Nombre completo</label>
+    <input
+        type="text"
+        id="nombre"
+        placeholder="Escribe tu nombre completo"
+        maxlength="100"
+        required
+    >
+
+    <label for="matricula">Matrícula</label>
+    <input
+        type="text"
+        id="matricula"
+        placeholder="Escribe tu matrícula"
+        maxlength="30"
+        required
+    >
+
+    <button type="submit">
+        Verificar registro
+    </button>
+
+</form>
+
+<div id="resultado" role="status" aria-live="polite"></div>
+
+<section id="bienvenida" class="oculto">
+
+    <h2 id="saludo"></h2>
+    <p id="grupo"></p>
+
+    <button type="button" id="comenzar">
+        Comenzar evaluación
+    </button>
+
+</section>
+
+<button type="button"
+        onclick="window.location.href='index.html'">
+    Volver al inicio
+</button>
+
+<script>
+
+let alumnos = [];
+let cargado = false;
+let alumnoActual = null;
+
+function normalizar(texto) {
+    return String(texto)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+}
+
+async function cargarAlumnos() {
+
+    try {
+        const respuesta = await fetch("alumnos-demo.json");
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo leer el archivo");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!Array.isArray(datos)) {
+            throw new Error("Formato de archivo incorrecto");
+        }
+
+        alumnos = datos;
+        cargado = true;
+
+    } catch (error) {
+
+        cargado = false;
+
+        document.getElementById("resultado").textContent =
+            "No se pudo cargar el registro de estudiantes.";
+    }
+}
+
+document.getElementById("formulario")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const nombre = normalizar(
+        document.getElementById("nombre").value
+    );
+
+    const matricula =
+        document.getElementById("matricula").value.trim();
+
+    const resultado = document.getElementById("resultado");
+    const bienvenida = document.getElementById("bienvenida");
+
+    resultado.className = "";
+    bienvenida.classList.add("oculto");
+    alumnoActual = null;
+
+    if (!cargado) {
+        resultado.textContent =
+            "El registro no está disponible. Inténtalo más tarde.";
+        resultado.className = "error";
+        return;
+    }
+
+    const estudiante = alumnos.find(alumno =>
+        normalizar(alumno.nombre) === nombre &&
+        String(alumno.matricula).trim() === matricula
+    );
+
+    if (estudiante) {
+
+        alumnoActual = estudiante;
+
+        resultado.textContent =
+            "Registro encontrado correctamente.";
+
+        resultado.className = "exito";
+
+        document.getElementById("saludo").textContent =
+            "¡Bienvenido, " + estudiante.nombre + "!";
+
+        document.getElementById("grupo").textContent =
+            "Grupo: " + estudiante.grupo;
+
+        bienvenida.classList.remove("oculto");
+
+    } else {
+
+        resultado.textContent =
+            "No encontramos esa combinación de nombre y matrícula. " +
+            "Revisa tus datos o comunícate con tu docente.";
+
+        resultado.className = "error";
+    }
+});
+
+document.getElementById("comenzar")
+.addEventListener("click", function() {
+
+    if (!alumnoActual) return;
+
+    alert(
+        "Registro reconocido. En el siguiente módulo " +
+        "conectaremos tus formularios matemáticos."
+    );
+});
+
+cargarAlumnos();
+
+</script>
+
+</main>
+</body>
+</html>
