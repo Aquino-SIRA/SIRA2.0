@@ -1,100 +1,136 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>SIRA 2.0</title>
 
 <style>
-    .logo {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    display: block;
-    margin: 0 auto 20px;
-    border-radius: 12px;
+
+* {
+    box-sizing: border-box;
 }
+
 body {
+    margin: 0;
+    min-height: 100vh;
     font-family: Arial, sans-serif;
-    background: #eef3f9;
+    background: linear-gradient(135deg, #071b36, #1554a0);
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    margin: 0;
+    padding: 25px;
 }
 
 .contenedor {
     background: white;
-    padding: 40px;
-    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    padding: 30px;
+    border-radius: 20px;
     text-align: center;
-    width: 85%;
-    max-width: 450px;
-    box-shadow: 0 5px 20px #0002;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.3);
+}
+
+.logo {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    margin: 0 auto 20px;
+    border-radius: 12px;
 }
 
 h1 {
     color: #1554a0;
-    font-size: 48px;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+p {
+    color: #555;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
 button {
-    background: #1554a0;
-    color: white;
-    border: none;
-    padding: 16px;
-    margin: 10px 0;
+    display: block;
     width: 100%;
+    padding: 16px;
+    margin-top: 15px;
+    border: none;
     border-radius: 10px;
-    cursor: pointer;
+    color: white;
     font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.docente {
+    background: #1554a0;
+}
+
+.estudiante {
+    background: #138044;
 }
 
 button:hover {
-    background: #2678da;
+    filter: brightness(1.15);
 }
+
+button:focus-visible {
+    outline: 3px solid orange;
+    outline-offset: 3px;
+}
+
+#mensaje {
+    color: #1554a0;
+    font-size: 14px;
+    margin-top: 20px;
+}
+
 </style>
-    .logo {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    display: block;
-    margin: 0 auto 20px;
-    border-radius: 12px;
-}
 </head>
 
 <body>
 
-<div class="contenedor">
+<main class="contenedor">
 
-<img src="logo-sira.jpg"
-     alt="Logotipo de SIRA"
-     class="logo">
+    <img
+        src="logo-sira.jpg.jpeg"
+        alt="Logotipo oficial de SIRA"
+        class="logo"
+    >
 
-<h1>SIRA 2.0</h1>
-<h3>Sistema Inteligente para el desarrollo del Razonamiento Algebraico</h3>
+    <h1>Bienvenido a SIRA 2.0</h1>
 
-<p>Bienvenido a nuestra plataforma educativa</p>
+    <p>
+        Plataforma inteligente para el desarrollo
+        del razonamiento algebraico.
+    </p>
 
-<button onclick="acceso('docente')">
-Acceso para docentes
-</button>
+    <button class="docente" onclick="acceso('docente')">
+        👨‍🏫 Acceso para docentes
+    </button>
 
-<button onclick="acceso('estudiante')">
-Acceso para estudiantes
-</button>
+    <button class="estudiante" onclick="acceso('estudiante')">
+        🎓 Acceso para estudiantes
+    </button>
 
-<p id="mensaje" role="status"></p>
+    <p id="mensaje" role="status"></p>
 
-</div>
+</main>
 
 <script>
+
 function acceso(tipo) {
     document.getElementById("mensaje").textContent =
-        "Has seleccionado el acceso para " + tipo;
+        "Has seleccionado el acceso para " + tipo +
+        ". El sistema de registro estará disponible próximamente.";
 }
+
 </script>
 
 </body>
