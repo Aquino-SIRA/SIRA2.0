@@ -1,1 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
 
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Panel del estudiante | SIRA 2.0</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #edf3fa;
+    color: #18304b;
+}
+
+header {
+    background: linear-gradient(135deg, #071b36, #1554a0);
+    color: white;
+    text-align: center;
+    padding: 22px;
+}
+
+.logo {
+    width: 160px;
+    max-width: 65%;
+    height: auto;
+}
+
+header h1 {
+    margin: 12px 0;
+}
+
+.contenedor {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px 16px;
+}
+
+.bienvenida {
+    background: white;
+    padding: 24px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+
+.bienvenida h2 {
+    color: #1554a0;
+}
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(240px, 1fr)
+    );
+    gap: 20px;
+}
+
+.tarjeta {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px #0001;
+    text-align: center;
+}
+
+.icono {
+    font-size: 45px;
+}
+
+.tarjeta h3 {
+    color: #1554a0;
+}
+
+.tarjeta p {
+    line-height: 1.6;
+}
+
+button {
+    background: #1554a0;
+    color: white;
+    border: none;
+    padding: 13px 18px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 15px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+button:hover {
+    background: #2678da;
+}
+
+button:focus-visible {
+    outline: 3px solid orange;
+    outline-offset: 3px;
+}
+
+.seccion {
+    display: none;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    margin-top: 25px;
+}
+
+.seccion h2 {
+    color: #1554a0;
+}
+
+.aviso {
+    background: #e8f1ff;
+    border-left: 5px solid #1554a0;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 6px;
+}
+
+.volver {
+    background: #64748b;
+    max-width: 220px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+<img
+    src="logo-sira.jpg.jpeg"
+    alt="Logotipo oficial SIRA"
+    class="logo"
+>
+
+<h1>SIRA 2.0</h1>
+
+<p>
+Sistema Inteligente para el Desarrollo
+del Razonamiento Algebraico
+</p>
+
+</header>
+
+<main class="contenedor">
+
+<div class="bienvenida">
+
+<h2 id="saludo">Panel del estudiante</h2>
+
+<p id="grupo">
+Aquí encontrarás tus evaluaciones y actividades.
+</p>
+
+</div>
+
+<div class="menu" id="menu">
+
+<div class="tarjeta">
+
+<div class="icono">📝</div>
+
+<h3>Diagnóstico inicial</h3>
+
+<p>
+Resuelve el cuestionario que permitirá identificar
+tus conocimientos y dificultades algebraicas.
+</p>
+
+<button onclick="mostrar('diagnostico')">
+Ingresar al diagnóstico
+</button>
+
+</div>
+
+<div class="tarjeta">
+
+<div class="icono">🎯</div>
+
+<h3>Mis actividades</h3>
+
+<p>
+Consulta las actividades de retroalimentación
+que SIRA te recomiende.
+</p>
+
+<button onclick="mostrar('actividades')">
+Ver mis actividades
+</button>
+
+</div>
+
+<div class="tarjeta">
+
+<div class="icono">📚</div>
+
+<h3>Otros cuestionarios</h3>
+
+<p>
+Accede a las evaluaciones matemáticas
+que tengas asignadas.
+</p>
+
+<button onclick="mostrar('cuestionarios')">
+Ver cuestionarios
+</button>
+
+</div>
+
+<div class="tarjeta">
+
+<div class="icono">📊</div>
+
+<h3>Mi progreso</h3>
+
+<p>
+Consulta tus resultados y
+el seguimiento de tus actividades.
+</p>
+
+<button onclick="mostrar('progreso')">
+Consultar progreso
+</button>
+
+</div>
+
+</div>
+
+<!-- DIAGNÓSTICO -->
+
+<section id="diagnostico" class="seccion">
+
+<h2>📝 Diagnóstico inicial</h2>
+
+<p>
+Aquí encontrarás el cuestionario diagnóstico
+asignado por SIRA.
+</p>
+
+<div class="aviso">
+El enlace del cuestionario diagnóstico
+está pendiente de configurar.
+</div>
+
+<button class="volver" onclick="volver()">
+Volver al menú
+</button>
+
+</section>
+
+<!-- ACTIVIDADES -->
+
+<section id="actividades" class="seccion">
+
+<h2>🎯 Mis actividades de retroalimentación</h2>
+
+<p>
+En este espacio aparecerán las actividades
+de Genially seleccionadas según tus resultados.
+</p>
+
+<div id="listaActividades" class="aviso">
+Todavía no hay actividades asignadas.
+</div>
+
+<button class="volver" onclick="volver()">
+Volver al menú
+</button>
+
+</section>
+
+<!-- OTROS CUESTIONARIOS -->
+
+<section id="cuestionarios" class="seccion">
+
+<h2>📚 Otros cuestionarios</h2>
+
+<p>
+Aquí encontrarás las evaluaciones adicionales
+que SIRA te asigne.
+</p>
+
+<div id="listaCuestionarios" class="aviso">
+Todavía no hay cuestionarios configurados.
+</div>
+
+<button class="volver" onclick="volver()">
+Volver al menú
+</button>
+
+</section>
+
+<!-- PROGRESO -->
+
+<section id="progreso" class="seccion">
+
+<h2>📊 Mi progreso</h2>
+
+<p>
+Aquí podrás consultar tu desempeño
+en las evaluaciones matemáticas.
+</p>
+
+<div class="aviso">
+El historial se mostrará cuando conectemos
+los resultados de Google Forms con SIRA.
+</div>
+
+<button class="volver" onclick="volver()">
+Volver al menú
+</button>
+
+</section>
+
+</main>
+
+<footer>
+
+SIRA 2.0 | Plataforma educativa
+
+</footer>
+
+<script>
+
+function mostrar(id) {
+
+    document.querySelectorAll(".seccion")
+        .forEach(seccion => {
+            seccion.style.display = "none";
+        });
+
+    document.getElementById("menu")
+        .style.display = "none";
+
+    document.getElementById(id)
+        .style.display = "block";
+
+}
+
+function volver() {
+
+    document.querySelectorAll(".seccion")
+        .forEach(seccion => {
+            seccion.style.display = "none";
+        });
+
+    document.getElementById("menu")
+        .style.display = "grid";
+
+}
+
+</script>
+
+</body>
+</html>
