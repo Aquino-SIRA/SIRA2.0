@@ -261,11 +261,19 @@ document.getElementById("comenzar")
 
     if (!alumnoActual) return;
 
-    alert(
-        "Registro reconocido. En el siguiente módulo " +
-        "conectaremos tus formularios matemáticos."
+    sessionStorage.setItem(
+        "siraEstudiante",
+        JSON.stringify({
+            nombre: alumnoActual.nombre,
+            grupo: alumnoActual.grupo,
+            matricula: alumnoActual.matricula
+        })
     );
+
+    window.location.href = "panel-estudiante.html";
+
 });
+    
 
 cargarAlumnos();
 
