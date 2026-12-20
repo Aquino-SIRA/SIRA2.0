@@ -8,6 +8,7 @@
 <title>Panel del estudiante | SIRA 2.0</title>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
@@ -95,7 +96,7 @@ button {
 }
 
 button:hover {
-    background: #2678da;
+    filter: brightness(1.12);
 }
 
 button:focus-visible {
@@ -128,6 +129,16 @@ button:focus-visible {
     max-width: 220px;
 }
 
+.cerrar {
+    text-align: center;
+    padding: 20px;
+}
+
+.cerrar button {
+    max-width: 200px;
+    background: #b42318;
+}
+
 footer {
     text-align: center;
     padding: 20px;
@@ -143,7 +154,7 @@ footer {
 
 <img
     src="logo-sira.jpg.jpeg"
-    alt="Logotipo oficial SIRA"
+    alt="Logotipo oficial de SIRA"
     class="logo"
 >
 
@@ -158,6 +169,8 @@ del Razonamiento Algebraico
 
 <main class="contenedor">
 
+<!-- BIENVENIDA -->
+
 <div class="bienvenida">
 
 <h2 id="saludo">Panel del estudiante</h2>
@@ -168,7 +181,11 @@ Aquí encontrarás tus evaluaciones y actividades.
 
 </div>
 
+<!-- MENÚ PRINCIPAL -->
+
 <div class="menu" id="menu">
+
+<!-- DIAGNÓSTICO -->
 
 <div class="tarjeta">
 
@@ -181,11 +198,13 @@ Resuelve el cuestionario que permitirá identificar
 tus conocimientos y dificultades algebraicas.
 </p>
 
-<button onclick="mostrar('diagnostico')">
+<button type="button" onclick="mostrar('diagnostico')">
 Ingresar al diagnóstico
 </button>
 
 </div>
+
+<!-- MIS ACTIVIDADES -->
 
 <div class="tarjeta">
 
@@ -198,11 +217,13 @@ Consulta las actividades de retroalimentación
 que SIRA te recomiende.
 </p>
 
-<button onclick="mostrar('actividades')">
+<button type="button" onclick="mostrar('actividades')">
 Ver mis actividades
 </button>
 
 </div>
+
+<!-- OTROS CUESTIONARIOS -->
 
 <div class="tarjeta">
 
@@ -215,11 +236,13 @@ Accede a las evaluaciones matemáticas
 que tengas asignadas.
 </p>
 
-<button onclick="mostrar('cuestionarios')">
+<button type="button" onclick="mostrar('cuestionarios')">
 Ver cuestionarios
 </button>
 
 </div>
+
+<!-- MI PROGRESO -->
 
 <div class="tarjeta">
 
@@ -232,7 +255,7 @@ Consulta tus resultados y
 el seguimiento de tus actividades.
 </p>
 
-<button onclick="mostrar('progreso')">
+<button type="button" onclick="mostrar('progreso')">
 Consultar progreso
 </button>
 
@@ -240,7 +263,7 @@ Consultar progreso
 
 </div>
 
-<!-- DIAGNÓSTICO -->
+<!-- SECCIÓN DIAGNÓSTICO -->
 
 <section id="diagnostico" class="seccion">
 
@@ -256,13 +279,13 @@ El enlace del cuestionario diagnóstico
 está pendiente de configurar.
 </div>
 
-<button class="volver" onclick="volver()">
+<button type="button" class="volver" onclick="volver()">
 Volver al menú
 </button>
 
 </section>
 
-<!-- ACTIVIDADES -->
+<!-- SECCIÓN ACTIVIDADES -->
 
 <section id="actividades" class="seccion">
 
@@ -273,17 +296,17 @@ En este espacio aparecerán las actividades
 de Genially seleccionadas según tus resultados.
 </p>
 
-<div id="listaDEActividades" class="aviso">
+<div id="listaActividades" class="aviso">
 Todavía no hay actividades asignadas.
 </div>
 
-<button class="volver" onclick="volver()">
+<button type="button" class="volver" onclick="volver()">
 Volver al menú
 </button>
 
 </section>
 
-<!-- OTROS CUESTIONARIOS -->
+<!-- SECCIÓN CUESTIONARIOS -->
 
 <section id="cuestionarios" class="seccion">
 
@@ -298,13 +321,13 @@ que SIRA te asigne.
 Todavía no hay cuestionarios configurados.
 </div>
 
-<button class="volver" onclick="volver()">
+<button type="button" class="volver" onclick="volver()">
 Volver al menú
 </button>
 
 </section>
 
-<!-- PROGRESO -->
+<!-- SECCIÓN PROGRESO -->
 
 <section id="progreso" class="seccion">
 
@@ -320,62 +343,52 @@ El historial se mostrará cuando conectemos
 los resultados de Google Forms con SIRA.
 </div>
 
-<button class="volver" onclick="volver()">
+<button type="button" class="volver" onclick="volver()">
 Volver al menú
 </button>
 
 </section>
 
 </main>
-<div style="text-align:center; padding:20px;">
 
-<button
-    onclick="cerrarSesion()"
-    style="max-width:200px; background:#b42318;">
+<!-- ÚNICO BOTÓN CERRAR SESIÓN -->
 
-    Cerrar sesión
+<div class="cerrar">
 
+<button type="button" onclick="cerrarSesion()">
+Cerrar sesión
 </button>
 
 </div>
-<div style="text-align:center; padding:20px;">
 
-<button
-    onclick="cerrarSesion()"
-    style="max-width:200px; background:#b42318;">
+<!-- PIE DE PÁGINA -->
 
-    Cerrar sesión
-
-</button>
-
-</div>
 <footer>
-
 SIRA 2.0 | Plataforma educativa
-
 </footer>
 
 <script>
-    function cerrarSesion() {
 
-    sessionStorage.removeItem("siraEstudiante");
-
-    window.location.replace("index.html");
-
-}
-const datosGuardados = sessionStorage.getItem(
-    "siraEstudiante"
-);
+// OBTENER DATOS DEL ESTUDIANTE
 
 let estudiante = null;
 
 try {
+
+    const datosGuardados =
+        sessionStorage.getItem("siraEstudiante");
+
     estudiante = datosGuardados
         ? JSON.parse(datosGuardados)
         : null;
+
 } catch (error) {
+
     estudiante = null;
+
 }
+
+// VERIFICAR LA SESIÓN DE PRUEBA
 
 if (
     !estudiante ||
@@ -383,7 +396,9 @@ if (
     !estudiante.matricula ||
     !estudiante.grupo
 ) {
+
     window.location.replace("estudiante.html");
+
 } else {
 
     document.getElementById("saludo").textContent =
@@ -394,7 +409,18 @@ if (
         " | Matrícula: " + estudiante.matricula;
 
 }
+
+// MOSTRAR UNA SECCIÓN
+
 function mostrar(id) {
+
+    const seccionSeleccionada =
+        document.getElementById(id);
+
+    if (!seccionSeleccionada ||
+        !seccionSeleccionada.classList.contains("seccion")) {
+        return;
+    }
 
     document.querySelectorAll(".seccion")
         .forEach(seccion => {
@@ -404,10 +430,11 @@ function mostrar(id) {
     document.getElementById("menu")
         .style.display = "none";
 
-    document.getElementById(id)
-        .style.display = "block";
+    seccionSeleccionada.style.display = "block";
 
 }
+
+// VOLVER AL MENÚ PRINCIPAL
 
 function volver() {
 
@@ -421,7 +448,8 @@ function volver() {
 
 }
 
-</script>
+// CERRAR SESIÓN
+
 function cerrarSesion() {
 
     sessionStorage.removeItem("siraEstudiante");
@@ -429,5 +457,8 @@ function cerrarSesion() {
     window.location.replace("index.html");
 
 }
+
+</script>
+
 </body>
 </html>
