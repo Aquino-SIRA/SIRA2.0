@@ -356,6 +356,13 @@ SIRA 2.0 | Plataforma educativa
 </footer>
 
 <script>
+    function cerrarSesion() {
+
+    sessionStorage.removeItem("siraEstudiante");
+
+    window.location.replace("index.html");
+
+}
 const datosGuardados = sessionStorage.getItem(
     "siraEstudiante"
 );
@@ -415,6 +422,12 @@ function volver() {
 }
 
 </script>
+function cerrarSesion() {
 
+    sessionStorage.removeItem("siraEstudiante");
+
+    window.location.replace("index.html");
+
+}
 </body>
 </html>
