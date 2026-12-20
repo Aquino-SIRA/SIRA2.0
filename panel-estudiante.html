@@ -335,7 +335,37 @@ SIRA 2.0 | Plataforma educativa
 </footer>
 
 <script>
+const datosGuardados = sessionStorage.getItem(
+    "siraEstudiante"
+);
 
+let estudiante = null;
+
+try {
+    estudiante = datosGuardados
+        ? JSON.parse(datosGuardados)
+        : null;
+} catch (error) {
+    estudiante = null;
+}
+
+if (
+    !estudiante ||
+    !estudiante.nombre ||
+    !estudiante.matricula ||
+    !estudiante.grupo
+) {
+    window.location.replace("estudiante.html");
+} else {
+
+    document.getElementById("saludo").textContent =
+        "¡Bienvenido, " + estudiante.nombre + "!";
+
+    document.getElementById("grupo").textContent =
+        "Grupo: " + estudiante.grupo +
+        " | Matrícula: " + estudiante.matricula;
+
+}
 function mostrar(id) {
 
     document.querySelectorAll(".seccion")
