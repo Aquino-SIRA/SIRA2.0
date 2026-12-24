@@ -366,13 +366,28 @@ document.getElementById("formularioAcceso")
 
     }
 
-    const encontrado = alumnos.find(alumno =>
+   const encontrado = alumnos.find(alumno => {
 
-        normalizar(alumno.nombre) === nombre &&
+    const nombreCorrecto =
+        normalizar(alumno.nombre) === nombre;
 
-        String(alumno.matricula) === clave
+    const matriculaExcel =
+        String(alumno.matricula).trim();
 
-    );
+    const matriculaIngresada =
+        String(clave).trim();
+
+    const claveCorrecta =
+        matriculaExcel === matriculaIngresada ||
+        (
+            /^\d+$/.test(matriculaExcel) &&
+            /^\d+$/.test(matriculaIngresada) &&
+            BigInt(matriculaExcel) === BigInt(matriculaIngresada)
+        );
+
+    return nombreCorrecto && claveCorrecta;
+
+});
 
     if (encontrado) {
 
