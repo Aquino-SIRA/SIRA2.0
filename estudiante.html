@@ -2,21 +2,24 @@
 <html lang="es">
 
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Acceso de estudiantes de SIRA 2.0</title>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Acceso estudiantes | SIRA 2.0</title>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #071b36, #1554a0);
     margin: 0;
     min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#071b36,#1554a0);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -25,54 +28,59 @@ body {
 
 .contenedor {
     background: white;
+    width: 100%;
+    max-width: 450px;
     padding: 30px;
     border-radius: 18px;
     text-align: center;
-    max-width: 450px;
-    width: 100%;
     box-shadow: 0 8px 25px #0004;
 }
 
 .logo {
-    width: 100%;
-    max-width: 200px;
+    width: 180px;
+    max-width: 80%;
     height: auto;
+}
+
+h1 {
+    color: #1554a0;
 }
 
 h2 {
     color: #1554a0;
 }
 
-input {
-    width: 100%;
-    padding: 14px;
-    margin: 10px 0;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 16px;
-}
-
 label {
     display: block;
     text-align: left;
     font-weight: bold;
-    margin-top: 10px;
+    margin-top: 18px;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    font-size: 16px;
 }
 
 button {
     width: 100%;
     padding: 15px;
-    margin-top: 15px;
+    margin-top: 20px;
     border: none;
-    border-radius: 8px;
+    border-radius: 9px;
     background: #1554a0;
     color: white;
-    font-size: 17px;
+    font-size: 16px;
     cursor: pointer;
 }
 
-button:hover {
-    background: #2678da;
+button:disabled {
+    opacity: .6;
+    cursor: wait;
 }
 
 button:focus-visible,
@@ -80,22 +88,28 @@ input:focus-visible {
     outline: 3px solid orange;
 }
 
-#resultado {
+#mensaje {
     margin-top: 20px;
     font-weight: bold;
+    line-height: 1.5;
 }
 
 .exito {
-    color: #087c3b;
+    color: #087b38;
 }
 
 .error {
-    color: #bd2020;
+    color: #b42318;
+}
+
+.secundario {
+    background: #64748b;
 }
 
 .oculto {
     display: none;
 }
+
 </style>
 
 </head>
@@ -104,101 +118,215 @@ input:focus-visible {
 
 <main class="contenedor">
 
-<img src="logo-sira.jpg.jpeg"
-     class="logo"
-     alt="Logotipo SIRA">
+<img
+src="logo-sira.jpg.jpeg"
+class="logo"
+alt="Logotipo SIRA">
+
+<h1>SIRA 2.0</h1>
 
 <h2>Acceso para estudiantes</h2>
 
-<p>Introduce tus datos para comenzar.</p>
+<p>
+Introduce tu nombre completo y tu clave
+para comprobar tu registro.
+</p>
 
-<form id="formulario">
+<p id="estadoArchivo" role="status">
+Cargando registro de prueba...
+</p>
 
-    <label for="nombre">Nombre completo</label>
-    <input
-        type="text"
-        id="nombre"
-        placeholder="Escribe tu nombre completo"
-        maxlength="100"
-        required
-    >
+<form id="formularioAcceso">
 
-    <label for="matricula">Matrícula</label>
-    <input
-        type="text"
-        id="matricula"
-        placeholder="Escribe tu matrícula"
-        maxlength="30"
-        required
-    >
+<label for="nombre">
+Nombre completo
+</label>
 
-    <button type="submit">
-        Verificar registro
-    </button>
+<input
+type="text"
+id="nombre"
+placeholder="Escribe tu nombre completo"
+autocomplete="name"
+maxlength="100"
+required>
+
+<label for="clave">
+Clave de prueba
+</label>
+
+<input
+type="password"
+id="clave"
+placeholder="Introduce tu clave"
+maxlength="30"
+required>
+
+<button id="botonIngresar"
+type="submit" disabled>
+Verificar registro
+</button>
 
 </form>
 
-<div id="resultado" role="status" aria-live="polite"></div>
+<div id="mensaje" role="status"
+aria-live="polite"></div>
 
-<section id="bienvenida" class="oculto">
+<section id="accesoCorrecto" class="oculto">
 
-    <h2 id="saludo"></h2>
-    <p id="grupo"></p>
+<h2 id="bienvenida"></h2>
 
-    <button type="button" id="comenzar">
-        Comenzar evaluación
-    </button>
+<p id="grupo"></p>
+
+<button type="button" id="abrirPanel">
+Ir al panel del estudiante
+</button>
 
 </section>
 
-<button type="button"
-        onclick="window.location.href='index.html'">
-    Volver al inicio
+<button
+type="button"
+class="secundario"
+onclick="window.location.href='index.html'">
+
+Volver al inicio
+
 </button>
+
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
 <script>
 
+// ARCHIVO EXCEL DE PRUEBA
+
+const ARCHIVO = "estudiantes.xlsx";
+
 let alumnos = [];
-let cargado = false;
+let archivoCargado = false;
 let alumnoActual = null;
 
+
+// NORMALIZAR NOMBRES
+
 function normalizar(texto) {
-    return String(texto)
+
+    return String(texto || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .replace(/\s+/g, " ")
-        .toLowerCase();
+        .toUpperCase();
+
 }
 
-async function cargarAlumnos() {
+
+// LEER ARCHIVO EXCEL
+
+async function cargarExcel() {
+
+    const estado =
+        document.getElementById("estadoArchivo");
+
+    const boton =
+        document.getElementById("botonIngresar");
 
     try {
-        const respuesta = await fetch("alumnos-demo.json");
+
+        if (typeof XLSX === "undefined") {
+            throw new Error("No se cargó el lector de Excel");
+        }
+
+        const respuesta = await fetch(
+            ARCHIVO + "?v=" + Date.now(),
+            { cache: "no-store" }
+        );
 
         if (!respuesta.ok) {
-            throw new Error("No se pudo leer el archivo");
+            throw new Error("Archivo no encontrado");
         }
 
-        const datos = await respuesta.json();
+        const datos = await respuesta.arrayBuffer();
 
-        if (!Array.isArray(datos)) {
-            throw new Error("Formato de archivo incorrecto");
+        const libro = XLSX.read(datos, {
+            type: "array"
+        });
+
+        alumnos = [];
+
+        libro.SheetNames.forEach(nombreHoja => {
+
+            const hoja = libro.Sheets[nombreHoja];
+
+            const filas = XLSX.utils.sheet_to_json(
+                hoja,
+                {
+                    header: 1,
+                    defval: "",
+                    raw: false
+                }
+            );
+
+            // Primera fila: encabezados
+
+            for (let i = 1; i < filas.length; i++) {
+
+                const fila = filas[i];
+
+                const nombre = String(
+                    fila[0] || ""
+                ).trim();
+
+                const matricula = String(
+                    fila[1] || ""
+                ).trim();
+
+                if (nombre && matricula) {
+
+                    alumnos.push({
+
+                        nombre: nombre,
+                        matricula: matricula,
+                        grupo: nombreHoja
+
+                    });
+
+                }
+
+            }
+
+        });
+
+        if (alumnos.length === 0) {
+            throw new Error("El archivo no contiene registros");
         }
 
-        alumnos = datos;
-        cargado = true;
+        archivoCargado = true;
+
+        estado.textContent =
+            "Registro de prueba cargado.";
+
+        boton.disabled = false;
 
     } catch (error) {
 
-        cargado = false;
+        archivoCargado = false;
 
-        document.getElementById("resultado").textContent =
-            "No se pudo cargar el registro de estudiantes.";
+        estado.textContent =
+            "No se pudo cargar el archivo estudiantes.xlsx.";
+
+        boton.disabled = true;
+
+        console.error(error);
+
     }
+
 }
 
-document.getElementById("formulario")
+
+// VERIFICAR ESTUDIANTE
+
+document.getElementById("formularioAcceso")
 .addEventListener("submit", function(event) {
 
     event.preventDefault();
@@ -207,78 +335,101 @@ document.getElementById("formulario")
         document.getElementById("nombre").value
     );
 
-    const matricula =
-        document.getElementById("matricula").value.trim();
+    const clave = document.getElementById(
+        "clave"
+    ).value.trim();
 
-    const resultado = document.getElementById("resultado");
-    const bienvenida = document.getElementById("bienvenida");
-
-    resultado.className = "";
-    bienvenida.classList.add("oculto");
-    alumnoActual = null;
-
-    if (!cargado) {
-        resultado.textContent =
-            "El registro no está disponible. Inténtalo más tarde.";
-        resultado.className = "error";
-        return;
-    }
-
-    const estudiante = alumnos.find(alumno =>
-        normalizar(alumno.nombre) === nombre &&
-        String(alumno.matricula).trim() === matricula
+    const mensaje = document.getElementById(
+        "mensaje"
     );
 
-    if (estudiante) {
+    const accesoCorrecto = document.getElementById(
+        "accesoCorrecto"
+    );
 
-        alumnoActual = estudiante;
+    mensaje.className = "";
 
-        resultado.textContent =
-            "Registro encontrado correctamente.";
+    accesoCorrecto.classList.add("oculto");
 
-        resultado.className = "exito";
+    alumnoActual = null;
 
-        document.getElementById("saludo").textContent =
-            "¡Bienvenido, " + estudiante.nombre + "!";
+    sessionStorage.removeItem("siraEstudiante");
 
-        document.getElementById("grupo").textContent =
-            "Grupo: " + estudiante.grupo;
+    if (!archivoCargado) {
 
-        bienvenida.classList.remove("oculto");
+        mensaje.textContent =
+            "No se pudo consultar el registro.";
+
+        mensaje.className = "error";
+
+        return;
+
+    }
+
+    const encontrado = alumnos.find(alumno =>
+
+        normalizar(alumno.nombre) === nombre &&
+
+        String(alumno.matricula) === clave
+
+    );
+
+    if (encontrado) {
+
+        alumnoActual = encontrado;
+
+        mensaje.textContent =
+            "Registro de prueba encontrado correctamente.";
+
+        mensaje.className = "exito";
+
+        document.getElementById(
+            "bienvenida"
+        ).textContent =
+            "¡Bienvenido, " + encontrado.nombre + "!";
+
+        document.getElementById(
+            "grupo"
+        ).textContent =
+            "Grupo: " + encontrado.grupo;
+
+        accesoCorrecto.classList.remove("oculto");
 
     } else {
 
-        resultado.textContent =
-            "No encontramos esa combinación de nombre y matrícula. " +
-            "Revisa tus datos o comunícate con tu docente.";
+        mensaje.textContent =
+            "Acceso denegado. Debes reportarte con tu docente.";
 
-        resultado.className = "error";
+        mensaje.className = "error";
+
     }
+
 });
 
-document.getElementById("comenzar")
+
+// ABRIR PANEL
+
+document.getElementById("abrirPanel")
 .addEventListener("click", function() {
 
     if (!alumnoActual) return;
 
     sessionStorage.setItem(
         "siraEstudiante",
-        JSON.stringify({
-            nombre: alumnoActual.nombre,
-            grupo: alumnoActual.grupo,
-            matricula: alumnoActual.matricula
-        })
+        JSON.stringify(alumnoActual)
     );
 
-    window.location.href = "panel-estudiante.html";
+    window.location.href =
+        "panel-estudiante.html";
 
 });
-    
 
-cargarAlumnos();
+
+// CARGAR LISTA AL ABRIR LA PÁGINA
+
+cargarExcel();
 
 </script>
 
-</main>
 </body>
 </html>
