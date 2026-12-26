@@ -2,6 +2,7 @@
 <html lang="es">
 
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -55,7 +56,7 @@ p {
     line-height: 1.5;
 }
 
-button {
+.boton {
     display: block;
     width: 100%;
     padding: 16px;
@@ -66,6 +67,8 @@ button {
     font-size: 17px;
     font-weight: bold;
     cursor: pointer;
+    text-decoration: none;
+    text-align: center;
 }
 
 .docente {
@@ -76,27 +79,24 @@ button {
     background: #138044;
 }
 
-button:hover {
+.boton:hover {
     filter: brightness(1.15);
 }
 
-button:focus-visible {
+.boton:focus-visible {
     outline: 3px solid orange;
     outline-offset: 3px;
 }
 
-#mensaje {
-    color: #1554a0;
-    font-size: 14px;
-    margin-top: 20px;
-}
-
 </style>
+
 </head>
 
 <body>
 
 <main class="contenedor">
+
+    <!-- LOGOTIPO OFICIAL -->
 
     <img
         src="logo-sira.jpg.jpeg"
@@ -104,35 +104,35 @@ button:focus-visible {
         class="logo"
     >
 
+    <!-- TÍTULO -->
+
     <h1>Bienvenido a SIRA 2.0</h1>
 
     <p>
-        Sistema Inteligente para el desarrollo
+        Sistema Inteligente para el Desarrollo
         del Razonamiento Algebraico.
     </p>
 
-    <button class="docente" onclick="acceso('docente')">
+    <!-- ACCESO PARA DOCENTES -->
+
+    <a
+        href="panel-docente.html"
+        class="boton docente"
+    >
         👨‍🏫 Acceso para docentes
-    </button>
+    </a>
 
-<button class="estudiante"
-        onclick="window.location.href='estudiante.html'">
-    🎓 Acceso para estudiantes
-</button>
+    <!-- ACCESO PARA ESTUDIANTES -->
 
-    <p id="mensaje" role="status"></p>
+    <a
+        href="estudiante.html"
+        class="boton estudiante"
+    >
+        🎓 Acceso para estudiantes
+    </a>
 
 </main>
 
-<script>
-
-function acceso(tipo) {
-    document.getElementById("mensaje").textContent =
-        "Has seleccionado el acceso para " + tipo +
-        ". El sistema de registro estará disponible próximamente.";
-}
-
-</script>
-
 </body>
+
 </html>
