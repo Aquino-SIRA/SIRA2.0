@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Acceso docente | SIRA 2.0</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #071b36, #1554a0);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.contenedor {
+    background: white;
+    width: 100%;
+    max-width: 450px;
+    padding: 30px;
+    border-radius: 18px;
+    text-align: center;
+}
+
+.logo {
+    width: 170px;
+    max-width: 80%;
+    height: auto;
+}
+
+h1, h2 {
+    color: #1554a0;
+}
+
+label {
+    display: block;
+    text-align: left;
+    margin-top: 18px;
+    font-weight: bold;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 20px;
+    border: none;
+    border-radius: 9px;
+    background: #1554a0;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid orange;
+}
+
+.volver {
+    background: #64748b;
+}
+
+#mensaje {
+    margin-top: 20px;
+    font-weight: bold;
+    line-height: 1.5;
+}
+
+.aviso {
+    background: #fff3df;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: left;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main class="contenedor">
+
+<img
+src="logo-sira.jpg.jpeg"
+class="logo"
+alt="Logotipo oficial de SIRA">
+
+<h1>SIRA 2.0</h1>
+
+<h2>Acceso para docentes</h2>
+
+<p>
+Introduce tus datos para comprobar
+tu registro como docente.
+</p>
+
+<div class="aviso">
+<strong>Versión de prueba:</strong>
+selecciona el archivo DOCENTES.xlsx desde tu dispositivo.
+El archivo no se enviará a GitHub.
+No utilices este sistema para proteger datos reales.
+</div>
+
+<form id="formulario">
+
+<label for="archivo">
+Lista de docentes
+</label>
+
+<input
+type="file"
+id="archivo"
+accept=".xlsx,.xls"
+required>
+
+<label for="nombre">
+Nombre completo
+</label>
+
+<input
+type="text"
+id="nombre"
+placeholder="Escribe tu nombre completo"
+autocomplete="name"
+required>
+
+<label for="clave">
+Contraseña
+</label>
+
+<input
+type="password"
+id="clave"
+placeholder="Introduce tu contraseña"
+required>
+
+<button type="submit">
+Ingresar a SIRA
+</button>
+
+</form>
+
+<p id="mensaje" role="status" aria-live="polite"></p>
+
+<button
+type="button"
+class="volver"
+onclick="window.location.href='index.html'">
+
+Volver al inicio
+
+</button>
+
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<script>
+
+// NORMALIZAR NOMBRES
+
+function normalizar(texto) {
+
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase();
+
+}
+
+// COMPROBAR DOCENTE
+
+document.getElementById("formulario")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const mensaje =
+        document.getElementById("mensaje");
+
+    const archivo =
+        document.getElementById("archivo").files[0];
+
+    const nombre = normalizar(
+        document.getElementById("nombre").value
+    );
+
+    const clave =
+        document.getElementById("clave").value.trim();
+
+    mensaje.style.color = "#1554a0";
+    mensaje.textContent = "Verificando registro...";
+
+    if (!archivo) {
+
+        mensaje.textContent =
+            "Selecciona el archivo DOCENTES.xlsx.";
+
+        return;
+    }
+
+    try {
+
+        if (typeof XLSX === "undefined") {
+            throw new Error("No se cargó el lector de Excel");
+        }
+
+        const contenido = await archivo.arrayBuffer();
+
+        const libro = XLSX.read(contenido, {
+            type: "array"
+        });
+
+        let docenteEncontrado = null;
+
+        for (const nombreHoja of libro.SheetNames) {
+
+            const hoja = libro.Sheets[nombreHoja];
+
+            const filas = XLSX.utils.sheet_to_json(
+                hoja,
+                {
+                    header: 1,
+                    defval: "",
+                    raw: false
+                }
+            );
+
+            for (let i = 1; i < filas.length; i++) {
+
+                const nombreExcel =
+                    normalizar(filas[i][0]);
+
+                const claveExcel =
+                    String(filas[i][1] || "").trim();
+
+                if (
+                    nombreExcel === nombre &&
+                    claveExcel === clave
+                ) {
+
+                    docenteEncontrado = {
+                        nombre: String(filas[i][0]).trim(),
+                        grupo: nombreHoja
+                    };
+
+                    break;
+                }
+
+            }
+
+            if (docenteEncontrado) {
+                break;
+            }
+
+        }
+
+        if (docenteEncontrado) {
+
+            mensaje.style.color = "green";
+
+            mensaje.textContent =
+                "Registro encontrado. Abriendo panel...";
+
+            // Solo datos de presentación.
+            // No constituye una sesión autenticada.
+
+            sessionStorage.setItem(
+                "siraDocenteDemo",
+                JSON.stringify(docenteEncontrado)
+            );
+
+            window.location.href =
+                "panel-docente.html";
+
+        } else {
+
+            mensaje.style.color = "#b42318";
+
+            mensaje.textContent =
+                "Acceso denegado. Tus datos no coinciden " +
+                "con el registro de SIRA. " +
+                "Debes reportarte con el administrador.";
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        mensaje.style.color = "#b42318";
+
+        mensaje.textContent =
+            "No fue posible leer el archivo Excel.";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
