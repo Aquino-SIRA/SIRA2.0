@@ -1,3 +1,1054 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIRA 2.0 | Gestión docente</title><style>body{font:16px Arial;background:#edf3fa;color:#18304b;margin:0}header{background:#1554a0;color:white;padding:20px;text-align:center}main{max-width:1000px;margin:auto;padding:16px}.card{background:white;border-radius:12px;padding:20px;margin:16px 0}input,select,button{padding:12px;margin:6px 0;font-size:16px;max-width:100%;box-sizing:border-box}input,select{width:100%}button{background:#1554a0;color:white;border:0;border-radius:7px;cursor:pointer}button:focus-visible{outline:3px solid orange}table{border-collapse:collapse;width:100%}td,th{padding:8px;border:1px solid #ddd;text-align:left}#panel[hidden],#login[hidden]{display:none}.scroll{overflow:auto}.warning{background:#fff1d9;padding:12px;border-left:4px solid #d38a11}</style></head><body><header><h1>SIRA 2.0 | Gestión de estudiantes</h1></header><main><a href="index.html">← Volver al inicio</a><section class="card" id="login"><h2>Acceso docente (demostración)</h2><p class="warning">Clave de prueba: <strong>SIRA-DEMO</strong>. No es autenticación segura. No introduzcas datos reales ni publiques listas con matrículas como contraseñas.</p><label>Clave docente <input id="clave" type="password"></label><button id="entrar">Entrar</button><p id="error" role="status"></p></section><div id="panel" hidden><section class="card"><h2>1. Mis grupos y estudiantes</h2><label>Seleccionar Excel <input type="file" id="excel" accept=".xlsx,.xls"></label><label>Grupo <select id="grupo"></select></label><p id="estado" role="status">Selecciona un Excel.</p><div class="scroll"><table><thead><tr><th>Nombre</th><th>Matrícula</th><th>Correo</th><th>Acciones</th></tr></thead><tbody id="alumnos"></tbody></table></div><h3>Agregar o editar</h3><label>Nombre <input id="nombre"></label><label>Matrícula <input id="matricula"></label><label>Correo <input id="correo"></label><button id="guardar">Guardar estudiante</button><button id="cancelar">Cancelar edición</button><p><button id="exportar">Descargar estudiantes.xlsx actualizado</button></p><p class="warning">La descarga no actualiza GitHub automáticamente. No publiques este archivo con datos reales.</p></section><section class="card"><h2>2. Actividades realizadas</h2><p>Importa las respuestas de Google Forms como CSV. Se mostrarán los primeros 100 registros.</p><input id="csv" type="file" accept=".csv"><p id="estadoCsv"></p><div class="scroll"><table id="resultados"></table></div></section><section class="card"><h2>3. Asignar retroalimentación</h2><label>Grupo o estudiante <input id="destino"></label><label>Nombre de actividad <input id="actividad"></label><label>Enlace de Genially <input id="url" type="url"></label><button id="agregar">Agregar asignación</button><button id="exportarAsignaciones">Descargar asignaciones CSV</button><ul id="asignaciones"></ul><p class="warning">Las asignaciones se preparan aquí, pero todavía no aparecen automáticamente en el panel del estudiante.</p></section></div></main><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script>
-(()=>{const $=id=>document.getElementById(id);let hojas={},actual=-1,asignaciones=[];const val=id=>$(id).value.trim();$('entrar').onclick=()=>{if(val('clave')==='SIRA-DEMO'){$('login').hidden=true;$('panel').hidden=false}else $('error').textContent='Clave incorrecta. Reportarse con el administrador.'};function limpiar(){actual=-1;['nombre','matricula','correo'].forEach(id=>$(id).value='')}function mostrar(){const datos=hojas[val('grupo')]||[];const tbody=$('alumnos');tbody.replaceChildren();datos.forEach((r,i)=>{const tr=tbody.insertRow();r.forEach(v=>tr.insertCell().textContent=v);const td=tr.insertCell();const editar=document.createElement('button');editar.textContent='Editar';editar.onclick=()=>{actual=i;['nombre','matricula','correo'].forEach((id,j)=>$(id).value=r[j])};const borrar=document.createElement('button');borrar.textContent='Eliminar';borrar.onclick=()=>{if(confirm('¿Eliminar estudiante?')){datos.splice(i,1);limpiar();mostrar()}};td.append(editar,borrar)});$('estado').textContent=datos.length+' estudiantes en '+val('grupo')}$('excel').onchange=async e=>{try{if(!window.XLSX)throw Error('No se cargó el lector de Excel');const libro=XLSX.read(await e.target.files[0].arrayBuffer(),{type:'array'});hojas={};for(const nombre of libro.SheetNames){const filas=XLSX.utils.sheet_to_json(libro.Sheets[nombre],{header:1,raw:false,defval:''});hojas[nombre]=filas.slice(1).filter(r=>String(r[0]).trim()&&String(r[1]).trim()).map(r=>[String(r[0]).trim(),String(r[1]).trim(),String(r[2]||'').trim()])}const s=$('grupo');s.replaceChildren();Object.keys(hojas).forEach(n=>s.add(new Option(n,n)));limpiar();mostrar()}catch(err){$('estado').textContent='Error al abrir Excel: '+err.message}};$('grupo').onchange=()=>{limpiar();mostrar()};$('guardar').onclick=()=>{const n=val('nombre'),m=val('matricula');if(!n||!m||!hojas[val('grupo')])return alert('Abre el Excel y escribe nombre y matrícula.');const fila=[n,m,val('correo')],lista=hojas[val('grupo')];if(actual<0)lista.push(fila);else lista[actual]=fila;limpiar();mostrar()};$('cancelar').onclick=limpiar;$('exportar').onclick=()=>{if(!Object.keys(hojas).length)return alert('Primero abre el Excel');const wb=XLSX.utils.book_new();Object.entries(hojas).forEach(([n,filas])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['NOMBRE','MATRÍCULA','CORREO'],...filas]),n));XLSX.writeFile(wb,'estudiantes.xlsx')};$('csv').onchange=async e=>{const texto=await e.target.files[0].text();const filas=XLSX.utils.sheet_to_json(XLSX.read(texto,{type:'string'}).Sheets.Sheet1,{header:1,defval:''});const t=$('resultados');t.replaceChildren();filas.slice(0,101).forEach(f=>{const tr=t.insertRow();f.slice(0,12).forEach(v=>tr.insertCell().textContent=String(v))});$('estadoCsv').textContent=Math.max(0,filas.length-1)+' respuestas cargadas'};$('agregar').onclick=()=>{if(!val('destino')||!val('actividad')||!/^https:\/\//.test(val('url')))return alert('Completa destino, actividad y enlace HTTPS');asignaciones.push([val('destino'),val('actividad'),val('url')]);const li=document.createElement('li');li.textContent=val('destino')+': '+val('actividad');$('asignaciones').append(li)};$('exportarAsignaciones').onclick=()=>{if(!asignaciones.length)return alert('No hay asignaciones');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Destino','Actividad','Enlace'],...asignaciones]),'Asignaciones');XLSX.writeFile(wb,'asignaciones-sira.csv',{bookType:'csv'})}})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Panel del docente | SIRA 2.0</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #edf3fa;
+    color: #18304b;
+}
+
+header {
+    background: linear-gradient(135deg, #071b36, #1554a0);
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+.logo {
+    width: 140px;
+    max-width: 65%;
+    height: auto;
+}
+
+header h1 {
+    margin: 12px 0;
+}
+
+.contenedor {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px 16px;
+}
+
+.tarjeta {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 12px #0001;
+}
+
+h2 {
+    color: #1554a0;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 15px;
+    margin-bottom: 6px;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #aab6c4;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    background: #1554a0;
+    color: white;
+    border: none;
+    padding: 13px 18px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 12px;
+}
+
+button:hover {
+    filter: brightness(1.12);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid orange;
+    outline-offset: 2px;
+}
+
+.rojo {
+    background: #b42318;
+}
+
+.gris {
+    background: #64748b;
+}
+
+.verde {
+    background: #138044;
+}
+
+.aviso {
+    background: #e8f1ff;
+    border-left: 5px solid #1554a0;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+    line-height: 1.6;
+}
+
+.advertencia {
+    background: #fff3df;
+    border-left: 5px solid #d38a11;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+    line-height: 1.6;
+}
+
+.tabla {
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    background: white;
+}
+
+th,
+td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #1554a0;
+    color: white;
+}
+
+.formulario {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(220px, 1fr)
+    );
+    gap: 15px;
+}
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.acciones button {
+    margin-top: 10px;
+}
+
+.cerrar {
+    text-align: center;
+    padding: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ENCABEZADO -->
+
+<header>
+
+<img
+    src="logo-sira.jpg.jpeg"
+    alt="Logotipo oficial SIRA"
+    class="logo"
+>
+
+<h1>SIRA 2.0</h1>
+
+<p>
+Sistema Inteligente para el Desarrollo
+del Razonamiento Algebraico
+</p>
+
+</header>
+
+<main class="contenedor">
+
+<!-- BIENVENIDA -->
+
+<section class="tarjeta">
+
+<h2 id="bienvenidaDocente">
+Panel del docente
+</h2>
+
+<p>
+Desde este espacio podrás administrar
+tus grupos, estudiantes y actividades.
+</p>
+
+<div class="advertencia">
+<strong>Versión de demostración:</strong>
+el acceso todavía no constituye una
+autenticación segura. No utilices datos
+personales reales en las pruebas.
+</div>
+
+</section>
+
+<!-- GRUPOS Y ESTUDIANTES -->
+
+<section class="tarjeta">
+
+<h2>👥 Mis grupos y estudiantes</h2>
+
+<p>
+Selecciona tu archivo Excel para consultar
+y administrar los grupos registrados.
+</p>
+
+<label for="excel">
+Seleccionar lista de estudiantes
+</label>
+
+<input
+    type="file"
+    id="excel"
+    accept=".xlsx,.xls"
+>
+
+<label for="grupo">
+Seleccionar grupo
+</label>
+
+<select id="grupo">
+<option value="">
+Primero selecciona un archivo Excel
+</option>
+</select>
+
+<p id="estado" role="status" aria-live="polite">
+Todavía no se ha cargado ninguna lista.
+</p>
+
+<div class="tabla">
+
+<table>
+
+<thead>
+<tr>
+<th>Nombre</th>
+<th>Matrícula</th>
+<th>Correo</th>
+<th>Acciones</th>
+</tr>
+</thead>
+
+<tbody id="alumnos">
+</tbody>
+
+</table>
+
+</div>
+
+</section>
+
+<!-- ADMINISTRAR ESTUDIANTES -->
+
+<section class="tarjeta">
+
+<h2>📝 Administrar estudiantes</h2>
+
+<p>
+Agrega estudiantes o modifica sus datos.
+</p>
+
+<div class="formulario">
+
+<div>
+
+<label for="nombre">
+Nombre completo
+</label>
+
+<input
+    type="text"
+    id="nombre"
+    placeholder="Nombre del estudiante"
+>
+
+</div>
+
+<div>
+
+<label for="matricula">
+Matrícula
+</label>
+
+<input
+    type="text"
+    id="matricula"
+    placeholder="Matrícula"
+>
+
+</div>
+
+<div>
+
+<label for="correo">
+Correo electrónico
+</label>
+
+<input
+    type="email"
+    id="correo"
+    placeholder="Correo (opcional)"
+>
+
+</div>
+
+</div>
+
+<div class="acciones">
+
+<button
+    type="button"
+    id="guardar"
+    class="verde"
+>
+Guardar estudiante
+</button>
+
+<button
+    type="button"
+    id="cancelar"
+    class="gris"
+>
+Cancelar edición
+</button>
+
+</div>
+
+<div class="aviso">
+Los cambios se conservarán temporalmente
+en esta página hasta que descargues
+el Excel actualizado.
+</div>
+
+<button
+    type="button"
+    id="exportar"
+>
+📥 Descargar Excel actualizado
+</button>
+
+<div class="advertencia">
+Descargar el archivo no actualiza
+automáticamente la lista publicada en SIRA.
+Esa conexión todavía está pendiente.
+</div>
+
+</section>
+
+<!-- RESULTADOS -->
+
+<section class="tarjeta">
+
+<h2>📊 Actividades realizadas</h2>
+
+<p>
+Importa las respuestas de Google Forms
+para consultar los registros del diagnóstico.
+</p>
+
+<label for="csv">
+Seleccionar archivo CSV de respuestas
+</label>
+
+<input
+    type="file"
+    id="csv"
+    accept=".csv"
+>
+
+<p id="estadoCsv" role="status" aria-live="polite">
+Todavía no se han importado resultados.
+</p>
+
+<div class="tabla">
+
+<table id="resultados">
+</table>
+
+</div>
+
+</section>
+
+<!-- RETROALIMENTACIÓN -->
+
+<section class="tarjeta">
+
+<h2>🎯 Asignar actividades de retroalimentación</h2>
+
+<p>
+Prepara actividades de Genially
+para estudiantes o grupos.
+</p>
+
+<div class="formulario">
+
+<div>
+
+<label for="destino">
+Grupo o estudiante
+</label>
+
+<input
+    type="text"
+    id="destino"
+    placeholder="Ejemplo: 1A"
+>
+
+</div>
+
+<div>
+
+<label for="actividad">
+Nombre de la actividad
+</label>
+
+<input
+    type="text"
+    id="actividad"
+    placeholder="Ejemplo: Ecuaciones"
+>
+
+</div>
+
+<div>
+
+<label for="url">
+Enlace de Genially
+</label>
+
+<input
+    type="url"
+    id="url"
+    placeholder="https://view.genially.com/..."
+>
+
+</div>
+
+</div>
+
+<div class="acciones">
+
+<button
+    type="button"
+    id="agregar"
+    class="verde"
+>
+Agregar actividad
+</button>
+
+<button
+    type="button"
+    id="exportarAsignaciones"
+>
+Descargar asignaciones
+</button>
+
+</div>
+
+<ul id="asignaciones"></ul>
+
+<div class="aviso">
+Las actividades se preparan en este panel,
+pero todavía no se envían automáticamente
+al espacio del estudiante.
+</div>
+
+</section>
+
+</main>
+
+<!-- CERRAR SESIÓN -->
+
+<div class="cerrar">
+
+<button
+    type="button"
+    class="rojo"
+    onclick="cerrarSesion()"
+>
+Cerrar sesión
+</button>
+
+</div>
+
+<footer>
+SIRA 2.0 | Plataforma educativa
+</footer>
+
+<!-- LECTOR DE EXCEL -->
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<script>
+
+// ===================================
+// 1. VERIFICAR SESIÓN DOCENTE
+// ===================================
+
+let docente = null;
+
+try {
+
+    docente = JSON.parse(
+        sessionStorage.getItem("siraDocenteDemo")
+    );
+
+} catch (error) {
+
+    docente = null;
+
+}
+
+if (!docente || !docente.nombre) {
+
+    window.location.replace("acceso-docente.html");
+
+} else {
+
+    document.getElementById(
+        "bienvenidaDocente"
+    ).textContent =
+        "¡Bienvenido, " + docente.nombre + "!";
+
+}
+
+
+// ===================================
+// 2. VARIABLES GENERALES
+// ===================================
+
+const $ = id => document.getElementById(id);
+
+let hojas = {};
+
+let estudianteEditando = -1;
+
+let asignaciones = [];
+
+
+// ===================================
+// 3. LIMPIAR FORMULARIO
+// ===================================
+
+function limpiarFormulario() {
+
+    estudianteEditando = -1;
+
+    $("nombre").value = "";
+    $("matricula").value = "";
+    $("correo").value = "";
+
+}
+
+
+// ===================================
+// 4. MOSTRAR ESTUDIANTES
+// ===================================
+
+function mostrarEstudiantes() {
+
+    const grupo = $("grupo").value;
+
+    const estudiantes = hojas[grupo] || [];
+
+    const tabla = $("alumnos");
+
+    tabla.replaceChildren();
+
+    estudiantes.forEach((estudiante, indice) => {
+
+        const fila = tabla.insertRow();
+
+        estudiante.forEach(dato => {
+
+            fila.insertCell().textContent = dato;
+
+        });
+
+        const acciones = fila.insertCell();
+
+        const editar = document.createElement("button");
+
+        editar.textContent = "Editar";
+
+        editar.type = "button";
+
+        editar.onclick = () => {
+
+            estudianteEditando = indice;
+
+            $("nombre").value = estudiante[0];
+
+            $("matricula").value = estudiante[1];
+
+            $("correo").value = estudiante[2];
+
+        };
+
+        const eliminar = document.createElement("button");
+
+        eliminar.textContent = "Eliminar";
+
+        eliminar.type = "button";
+
+        eliminar.className = "rojo";
+
+        eliminar.onclick = () => {
+
+            if (confirm("¿Eliminar este estudiante?")) {
+
+                estudiantes.splice(indice, 1);
+
+                limpiarFormulario();
+
+                mostrarEstudiantes();
+
+            }
+
+        };
+
+        acciones.append(editar, eliminar);
+
+    });
+
+    $("estado").textContent =
+        estudiantes.length +
+        " estudiantes registrados en " +
+        grupo;
+
+}
+
+
+// ===================================
+// 5. CARGAR EXCEL
+// ===================================
+
+$("excel").addEventListener("change", async event => {
+
+    const archivo = event.target.files[0];
+
+    if (!archivo) return;
+
+    try {
+
+        if (typeof XLSX === "undefined") {
+
+            throw new Error(
+                "No se pudo cargar el lector de Excel"
+            );
+
+        }
+
+        const contenido = await archivo.arrayBuffer();
+
+        const libro = XLSX.read(contenido, {
+            type: "array"
+        });
+
+        hojas = {};
+
+        for (const nombreHoja of libro.SheetNames) {
+
+            const hoja = libro.Sheets[nombreHoja];
+
+            const filas = XLSX.utils.sheet_to_json(
+                hoja,
+                {
+                    header: 1,
+                    raw: false,
+                    defval: ""
+                }
+            );
+
+            hojas[nombreHoja] = filas
+                .slice(1)
+                .filter(fila =>
+                    String(fila[0]).trim() &&
+                    String(fila[1]).trim()
+                )
+                .map(fila => [
+
+                    String(fila[0]).trim(),
+
+                    String(fila[1]).trim(),
+
+                    String(fila[2] || "").trim()
+
+                ]);
+
+        }
+
+        const selector = $("grupo");
+
+        selector.replaceChildren();
+
+        Object.keys(hojas).forEach(nombre => {
+
+            const opcion = new Option(nombre, nombre);
+
+            selector.add(opcion);
+
+        });
+
+        limpiarFormulario();
+
+        mostrarEstudiantes();
+
+    } catch (error) {
+
+        $("estado").textContent =
+            "Error al leer Excel: " + error.message;
+
+    }
+
+});
+
+
+// ===================================
+// 6. CAMBIAR GRUPO
+// ===================================
+
+$("grupo").addEventListener("change", () => {
+
+    limpiarFormulario();
+
+    mostrarEstudiantes();
+
+});
+
+
+// ===================================
+// 7. GUARDAR ESTUDIANTE
+// ===================================
+
+$("guardar").addEventListener("click", () => {
+
+    const grupo = $("grupo").value;
+
+    const nombre = $("nombre").value.trim();
+
+    const matricula = $("matricula").value.trim();
+
+    const correo = $("correo").value.trim();
+
+    if (
+        !nombre ||
+        !matricula ||
+        !hojas[grupo]
+    ) {
+
+        alert(
+            "Selecciona un grupo y completa " +
+            "nombre y matrícula."
+        );
+
+        return;
+
+    }
+
+    const estudiante = [
+        nombre,
+        matricula,
+        correo
+    ];
+
+    if (estudianteEditando < 0) {
+
+        hojas[grupo].push(estudiante);
+
+    } else {
+
+        hojas[grupo][estudianteEditando] =
+            estudiante;
+
+    }
+
+    limpiarFormulario();
+
+    mostrarEstudiantes();
+
+});
+
+
+// ===================================
+// 8. CANCELAR EDICIÓN
+// ===================================
+
+$("cancelar").addEventListener("click", () => {
+
+    limpiarFormulario();
+
+});
+
+
+// ===================================
+// 9. DESCARGAR EXCEL
+// ===================================
+
+$("exportar").addEventListener("click", () => {
+
+    if (Object.keys(hojas).length === 0) {
+
+        alert("Primero selecciona un archivo Excel.");
+
+        return;
+
+    }
+
+    const libro = XLSX.utils.book_new();
+
+    Object.entries(hojas).forEach(
+        ([nombreHoja, estudiantes]) => {
+
+            const filas = [
+
+                ["NOMBRE", "MATRÍCULA", "CORREO"],
+
+                ...estudiantes
+
+            ];
+
+            const hoja =
+                XLSX.utils.aoa_to_sheet(filas);
+
+            XLSX.utils.book_append_sheet(
+                libro,
+                hoja,
+                nombreHoja
+            );
+
+        }
+    );
+
+    XLSX.writeFile(
+        libro,
+        "estudiantes.xlsx"
+    );
+
+});
+
+
+// ===================================
+// 10. IMPORTAR RESULTADOS
+// ===================================
+
+$("csv").addEventListener("change", async event => {
+
+    const archivo = event.target.files[0];
+
+    if (!archivo) return;
+
+    try {
+
+        const texto = await archivo.text();
+
+        const libro = XLSX.read(texto, {
+            type: "string"
+        });
+
+        const primeraHoja =
+            libro.Sheets[libro.SheetNames[0]];
+
+        const filas = XLSX.utils.sheet_to_json(
+            primeraHoja,
+            {
+                header: 1,
+                defval: ""
+            }
+        );
+
+        const tabla = $("resultados");
+
+        tabla.replaceChildren();
+
+        filas.slice(0, 101).forEach(fila => {
+
+            const renglon = tabla.insertRow();
+
+            fila.slice(0, 12).forEach(dato => {
+
+                renglon.insertCell().textContent =
+                    String(dato);
+
+            });
+
+        });
+
+        $("estadoCsv").textContent =
+            Math.max(0, filas.length - 1) +
+            " respuestas importadas.";
+
+    } catch (error) {
+
+        $("estadoCsv").textContent =
+            "No fue posible importar el archivo CSV.";
+
+    }
+
+});
+
+
+// ===================================
+// 11. AGREGAR RETROALIMENTACIÓN
+// ===================================
+
+$("agregar").addEventListener("click", () => {
+
+    const destino = $("destino").value.trim();
+
+    const actividad = $("actividad").value.trim();
+
+    const url = $("url").value.trim();
+
+    if (
+        !destino ||
+        !actividad ||
+        !/^https:\/\//i.test(url)
+    ) {
+
+        alert(
+            "Completa el destinatario, " +
+            "la actividad y un enlace HTTPS."
+        );
+
+        return;
+
+    }
+
+    asignaciones.push([
+        destino,
+        actividad,
+        url
+    ]);
+
+    const elemento = document.createElement("li");
+
+    const enlace = document.createElement("a");
+
+    enlace.href = url;
+
+    enlace.textContent =
+        destino + ": " + actividad;
+
+    enlace.target = "_blank";
+
+    enlace.rel = "noopener noreferrer";
+
+    elemento.appendChild(enlace);
+
+    $("asignaciones").appendChild(elemento);
+
+    $("destino").value = "";
+    $("actividad").value = "";
+    $("url").value = "";
+
+});
+
+
+// ===================================
+// 12. DESCARGAR ASIGNACIONES
+// ===================================
+
+$("exportarAsignaciones")
+.addEventListener("click", () => {
+
+    if (asignaciones.length === 0) {
+
+        alert("Todavía no hay actividades asignadas.");
+
+        return;
+
+    }
+
+    const libro = XLSX.utils.book_new();
+
+    const filas = [
+
+        ["DESTINO", "ACTIVIDAD", "ENLACE"],
+
+        ...asignaciones
+
+    ];
+
+    const hoja = XLSX.utils.aoa_to_sheet(filas);
+
+    XLSX.utils.book_append_sheet(
+        libro,
+        hoja,
+        "Asignaciones"
+    );
+
+    XLSX.writeFile(
+        libro,
+        "asignaciones-sira.csv",
+        {
+            bookType: "csv"
+        }
+    );
+
+});
+
+
+// ===================================
+// 13. CERRAR SESIÓN
+// ===================================
+
+function cerrarSesion() {
+
+    sessionStorage.removeItem("siraDocenteDemo");
+
+    window.location.replace("index.html");
+
+}
+
+</script>
+
+</body>
+</html>
