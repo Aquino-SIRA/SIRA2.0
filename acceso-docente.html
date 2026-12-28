@@ -34,6 +34,7 @@ body {
     padding: 30px;
     border-radius: 18px;
     text-align: center;
+    box-shadow: 0 8px 25px #0003;
 }
 
 .logo {
@@ -74,6 +75,15 @@ button {
     cursor: pointer;
 }
 
+button:hover {
+    filter: brightness(1.12);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 button:focus-visible,
 input:focus-visible {
     outline: 3px solid orange;
@@ -89,12 +99,12 @@ input:focus-visible {
     line-height: 1.5;
 }
 
-.aviso {
-    background: #fff3df;
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 14px;
-    text-align: left;
+.error {
+    color: #b42318;
+}
+
+.exito {
+    color: #138044;
 }
 
 </style>
@@ -106,74 +116,66 @@ input:focus-visible {
 <main class="contenedor">
 
 <img
-src="logo-sira.jpg.jpeg"
-class="logo"
-alt="Logotipo oficial de SIRA">
+    src="logo-sira.jpg.jpeg"
+    class="logo"
+    alt="Logotipo oficial de SIRA"
+>
 
 <h1>SIRA 2.0</h1>
 
 <h2>Acceso para docentes</h2>
 
 <p>
-Introduce tus datos para comprobar
-tu registro como docente.
+Introduce tu nombre completo y contraseña
+para ingresar al panel del docente.
 </p>
 
-<div class="aviso">
-<strong>Versión de prueba:</strong>
-selecciona el archivo DOCENTES.xlsx desde tu dispositivo.
-El archivo no se enviará a GitHub.
-No utilices este sistema para proteger datos reales.
-</div>
-
 <form id="formulario">
-
-<label for="archivo">
-Lista de docentes
-</label>
-
-<input
-type="file"
-id="archivo"
-accept=".xlsx,.xls"
-required>
 
 <label for="nombre">
 Nombre completo
 </label>
 
 <input
-type="text"
-id="nombre"
-placeholder="Escribe tu nombre completo"
-autocomplete="name"
-required>
+    type="text"
+    id="nombre"
+    placeholder="Escribe tu nombre completo"
+    autocomplete="name"
+    required
+>
 
 <label for="clave">
 Contraseña
 </label>
 
 <input
-type="password"
-id="clave"
-placeholder="Introduce tu contraseña"
-required>
+    type="password"
+    id="clave"
+    placeholder="Introduce tu contraseña"
+    autocomplete="off"
+    required
+>
 
-<button type="submit">
+<button
+    type="submit"
+    id="botonIngresar"
+    disabled
+>
 Ingresar a SIRA
 </button>
 
 </form>
 
-<p id="mensaje" role="status" aria-live="polite"></p>
+<p id="mensaje" role="status" aria-live="polite">
+Cargando registro...
+</p>
 
 <button
-type="button"
-class="volver"
-onclick="window.location.href='index.html'">
-
+    type="button"
+    class="volver"
+    onclick="window.location.href='index.html'"
+>
 Volver al inicio
-
 </button>
 
 </main>
@@ -182,7 +184,23 @@ Volver al inicio
 
 <script>
 
+// ===================================
+// ARCHIVO DE DOCENTES
+// ===================================
+
+// Utilizar únicamente un archivo de prueba
+// con credenciales ficticias.
+
+const ARCHIVO_DOCENTES = "DOCENTES.xlsx";
+
+let docentes = [];
+
+let archivoCargado = false;
+
+
+// ===================================
 // NORMALIZAR NOMBRES
+// ===================================
 
 function normalizar(texto) {
 
@@ -195,50 +213,52 @@ function normalizar(texto) {
 
 }
 
-// COMPROBAR DOCENTE
 
-document.getElementById("formulario")
-.addEventListener("submit", async function(event) {
+// ===================================
+// CARGAR EXCEL AUTOMÁTICAMENTE
+// ===================================
 
-    event.preventDefault();
+async function cargarDocentes() {
 
     const mensaje =
         document.getElementById("mensaje");
 
-    const archivo =
-        document.getElementById("archivo").files[0];
-
-    const nombre = normalizar(
-        document.getElementById("nombre").value
-    );
-
-    const clave =
-        document.getElementById("clave").value.trim();
-
-    mensaje.style.color = "#1554a0";
-    mensaje.textContent = "Verificando registro...";
-
-    if (!archivo) {
-
-        mensaje.textContent =
-            "Selecciona el archivo DOCENTES.xlsx.";
-
-        return;
-    }
+    const boton =
+        document.getElementById("botonIngresar");
 
     try {
 
         if (typeof XLSX === "undefined") {
-            throw new Error("No se cargó el lector de Excel");
+
+            throw new Error(
+                "No se pudo cargar el lector de Excel."
+            );
+
         }
 
-        const contenido = await archivo.arrayBuffer();
+        const respuesta = await fetch(
+            ARCHIVO_DOCENTES + "?v=" + Date.now(),
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                "No se encontró DOCENTES.xlsx."
+            );
+
+        }
+
+        const contenido =
+            await respuesta.arrayBuffer();
 
         const libro = XLSX.read(contenido, {
             type: "array"
         });
 
-        let docenteEncontrado = null;
+        docentes = [];
 
         for (const nombreHoja of libro.SheetNames) {
 
@@ -248,81 +268,153 @@ document.getElementById("formulario")
                 hoja,
                 {
                     header: 1,
-                    defval: "",
-                    raw: false
+                    raw: false,
+                    defval: ""
                 }
             );
 
             for (let i = 1; i < filas.length; i++) {
 
-                const nombreExcel =
-                    normalizar(filas[i][0]);
+                const nombre =
+                    String(filas[i][0] || "").trim();
 
-                const claveExcel =
+                const clave =
                     String(filas[i][1] || "").trim();
 
-                if (
-                    nombreExcel === nombre &&
-                    claveExcel === clave
-                ) {
+                if (nombre && clave) {
 
-                    docenteEncontrado = {
-                        nombre: String(filas[i][0]).trim(),
-                        grupo: nombreHoja
-                    };
+                    docentes.push({
 
-                    break;
+                        nombre: nombre,
+
+                        clave: clave,
+
+                        semestre: nombreHoja
+
+                    });
+
                 }
 
             }
 
-            if (docenteEncontrado) {
-                break;
-            }
-
         }
 
-        if (docenteEncontrado) {
+        if (docentes.length === 0) {
 
-            mensaje.style.color = "green";
-
-            mensaje.textContent =
-                "Registro encontrado. Abriendo panel...";
-
-            // Solo datos de presentación.
-            // No constituye una sesión autenticada.
-
-            sessionStorage.setItem(
-                "siraDocenteDemo",
-                JSON.stringify(docenteEncontrado)
+            throw new Error(
+                "No hay docentes registrados."
             );
 
-            window.location.href =
-                "panel-docente.html";
-
-        } else {
-
-            mensaje.style.color = "#b42318";
-
-            mensaje.textContent =
-                "Acceso denegado. Tus datos no coinciden " +
-                "con el registro de SIRA. " +
-                "Debes reportarte con el administrador.";
-
         }
+
+        archivoCargado = true;
+
+        boton.disabled = false;
+
+        mensaje.textContent =
+            "Registro disponible.";
+
+        mensaje.className = "exito";
 
     } catch (error) {
 
         console.error(error);
 
-        mensaje.style.color = "#b42318";
+        archivoCargado = false;
+
+        boton.disabled = true;
 
         mensaje.textContent =
-            "No fue posible leer el archivo Excel.";
+            "No fue posible cargar el registro docente.";
+
+        mensaje.className = "error";
+
+    }
+
+}
+
+
+// ===================================
+// VERIFICAR NOMBRE Y CONTRASEÑA
+// ===================================
+
+document.getElementById("formulario")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const nombre = normalizar(
+        document.getElementById("nombre").value
+    );
+
+    const clave =
+        document.getElementById("clave").value.trim();
+
+    const mensaje =
+        document.getElementById("mensaje");
+
+    if (!archivoCargado) {
+
+        mensaje.textContent =
+            "No se pudo consultar el registro.";
+
+        mensaje.className = "error";
+
+        return;
+
+    }
+
+    const encontrado = docentes.find(docente => {
+
+        return (
+            normalizar(docente.nombre) === nombre &&
+            docente.clave === clave
+        );
+
+    });
+
+    if (encontrado) {
+
+        // Solo se guardan datos de presentación.
+        // Esto no constituye autenticación segura.
+
+        sessionStorage.setItem(
+            "siraDocenteDemo",
+            JSON.stringify({
+
+                nombre: encontrado.nombre,
+
+                semestre: encontrado.semestre
+
+            })
+        );
+
+        mensaje.textContent =
+            "Registro encontrado. Abriendo panel...";
+
+        mensaje.className = "exito";
+
+        window.location.href =
+            "panel-docente.html";
+
+    } else {
+
+        mensaje.textContent =
+            "Acceso denegado. Debes reportarte " +
+            "con el administrador.";
+
+        mensaje.className = "error";
 
     }
 
 });
+
+
+// ===================================
+// INICIAR
+// ===================================
+
+cargarDocentes();
 
 </script>
 
