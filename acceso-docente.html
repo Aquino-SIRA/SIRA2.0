@@ -75,13 +75,13 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    filter: brightness(1.12);
-}
-
 button:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+button:hover:not(:disabled) {
+    filter: brightness(1.12);
 }
 
 button:focus-visible,
@@ -127,7 +127,7 @@ input:focus-visible {
 
 <p>
 Introduce tu nombre completo y contraseña
-para ingresar al panel del docente.
+para ingresar a tu espacio docente.
 </p>
 
 <form id="formulario">
@@ -185,11 +185,10 @@ Volver al inicio
 <script>
 
 // ===================================
-// ARCHIVO DE DOCENTES
+// ARCHIVO DOCENTES
 // ===================================
 
-// Utilizar únicamente un archivo de prueba
-// con credenciales ficticias.
+// SOLO PARA PRUEBAS CON DATOS FICTICIOS
 
 const ARCHIVO_DOCENTES = "DOCENTES.xlsx";
 
@@ -199,7 +198,7 @@ let archivoCargado = false;
 
 
 // ===================================
-// NORMALIZAR NOMBRES
+// NORMALIZAR TEXTO
 // ===================================
 
 function normalizar(texto) {
@@ -215,7 +214,18 @@ function normalizar(texto) {
 
 
 // ===================================
-// CARGAR EXCEL AUTOMÁTICAMENTE
+// NORMALIZAR GRUPOS
+// ===================================
+
+function normalizarGrupo(grupo) {
+
+    return normalizar(grupo);
+
+}
+
+
+// ===================================
+// CARGAR DOCENTES DESDE EXCEL
 // ===================================
 
 async function cargarDocentes() {
@@ -281,6 +291,13 @@ async function cargarDocentes() {
                 const clave =
                     String(filas[i][1] || "").trim();
 
+                const grupos = String(
+                    filas[i][2] || ""
+                )
+                .split(",")
+                .map(normalizarGrupo)
+                .filter(Boolean);
+
                 if (nombre && clave) {
 
                     docentes.push({
@@ -289,7 +306,9 @@ async function cargarDocentes() {
 
                         clave: clave,
 
-                        semestre: nombreHoja
+                        semestre: nombreHoja,
+
+                        grupos: [...new Set(grupos)]
 
                     });
 
@@ -335,7 +354,7 @@ async function cargarDocentes() {
 
 
 // ===================================
-// VERIFICAR NOMBRE Y CONTRASEÑA
+// VERIFICAR ACCESO
 // ===================================
 
 document.getElementById("formulario")
@@ -375,8 +394,8 @@ document.getElementById("formulario")
 
     if (encontrado) {
 
-        // Solo se guardan datos de presentación.
-        // Esto no constituye autenticación segura.
+        // SESIÓN DE DEMOSTRACIÓN.
+        // NO CONSTITUYE AUTENTICACIÓN SEGURA.
 
         sessionStorage.setItem(
             "siraDocenteDemo",
@@ -384,7 +403,9 @@ document.getElementById("formulario")
 
                 nombre: encontrado.nombre,
 
-                semestre: encontrado.semestre
+                semestre: encontrado.semestre,
+
+                grupos: encontrado.grupos
 
             })
         );
