@@ -185,8 +185,6 @@ footer {
 
 <body>
 
-<!-- ENCABEZADO -->
-
 <header>
 
 <img
@@ -214,40 +212,42 @@ del Razonamiento Algebraico
 Panel del docente
 </h2>
 
-<p>
-Desde este espacio podrás administrar
-tus grupos, estudiantes y actividades.
+<p id="gruposAsignados">
+Consultando grupos asignados...
 </p>
 
-<div class="advertencia">
-<strong>Versión de demostración:</strong>
-el acceso todavía no constituye una
-autenticación segura. No utilices datos
-personales reales en las pruebas.
+</section>
+
+<!-- MIS GRUPOS -->
+
+<section class="tarjeta">
+
+<h2>👥 Mis grupos</h2>
+
+<p>
+Estos son los grupos asignados a tu registro.
+</p>
+
+<div id="listaGrupos" class="aviso">
+No hay grupos disponibles.
 </div>
 
 </section>
 
-<!-- GRUPOS Y ESTUDIANTES -->
+<!-- ESTUDIANTES -->
 
 <section class="tarjeta">
 
-<h2>👥 Mis grupos y estudiantes</h2>
+<h2>📝 Mis estudiantes</h2>
 
 <p>
-Selecciona tu archivo Excel para consultar
-y administrar los grupos registrados.
+Consulta y administra los estudiantes
+de tus grupos asignados.
 </p>
 
-<label for="excel">
-Seleccionar lista de estudiantes
-</label>
-
-<input
-    type="file"
-    id="excel"
-    accept=".xlsx,.xls"
->
+<div id="estadoCarga" class="aviso">
+Cargando lista de estudiantes...
+</div>
 
 <label for="grupo">
 Seleccionar grupo
@@ -255,13 +255,9 @@ Seleccionar grupo
 
 <select id="grupo">
 <option value="">
-Primero selecciona un archivo Excel
+Cargando grupos...
 </option>
 </select>
-
-<p id="estado" role="status" aria-live="polite">
-Todavía no se ha cargado ninguna lista.
-</p>
 
 <div class="tabla">
 
@@ -289,11 +285,7 @@ Todavía no se ha cargado ninguna lista.
 
 <section class="tarjeta">
 
-<h2>📝 Administrar estudiantes</h2>
-
-<p>
-Agrega estudiantes o modifica sus datos.
-</p>
+<h2>➕ Administrar estudiantes</h2>
 
 <div class="formulario">
 
@@ -361,12 +353,6 @@ Cancelar edición
 
 </div>
 
-<div class="aviso">
-Los cambios se conservarán temporalmente
-en esta página hasta que descargues
-el Excel actualizado.
-</div>
-
 <button
     type="button"
     id="exportar"
@@ -375,9 +361,9 @@ el Excel actualizado.
 </button>
 
 <div class="advertencia">
-Descargar el archivo no actualiza
-automáticamente la lista publicada en SIRA.
-Esa conexión todavía está pendiente.
+Los cambios realizados aquí no actualizan
+automáticamente el Excel publicado en GitHub.
+La descarga es una copia de trabajo.
 </div>
 
 </section>
@@ -394,7 +380,7 @@ para consultar los registros del diagnóstico.
 </p>
 
 <label for="csv">
-Seleccionar archivo CSV de respuestas
+Seleccionar CSV de respuestas
 </label>
 
 <input
@@ -403,14 +389,13 @@ Seleccionar archivo CSV de respuestas
     accept=".csv"
 >
 
-<p id="estadoCsv" role="status" aria-live="polite">
+<p id="estadoCsv" role="status">
 Todavía no se han importado resultados.
 </p>
 
 <div class="tabla">
 
-<table id="resultados">
-</table>
+<table id="resultados"></table>
 
 </div>
 
@@ -422,24 +407,19 @@ Todavía no se han importado resultados.
 
 <h2>🎯 Asignar actividades de retroalimentación</h2>
 
-<p>
-Prepara actividades de Genially
-para estudiantes o grupos.
-</p>
-
 <div class="formulario">
 
 <div>
 
 <label for="destino">
-Grupo o estudiante
+Grupo asignado
 </label>
 
-<input
-    type="text"
-    id="destino"
-    placeholder="Ejemplo: 1A"
->
+<select id="destino">
+<option value="">
+Selecciona un grupo
+</option>
+</select>
 
 </div>
 
@@ -495,16 +475,14 @@ Descargar asignaciones
 <ul id="asignaciones"></ul>
 
 <div class="aviso">
-Las actividades se preparan en este panel,
-pero todavía no se envían automáticamente
-al espacio del estudiante.
+Las asignaciones se preparan aquí,
+pero todavía no aparecen automáticamente
+en el panel del estudiante.
 </div>
 
 </section>
 
 </main>
-
-<!-- CERRAR SESIÓN -->
 
 <div class="cerrar">
 
@@ -522,15 +500,15 @@ Cerrar sesión
 SIRA 2.0 | Plataforma educativa
 </footer>
 
-<!-- LECTOR DE EXCEL -->
-
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
 <script>
 
 // ===================================
-// 1. VERIFICAR SESIÓN DOCENTE
+// 1. DATOS DEL DOCENTE
 // ===================================
+
+const $ = id => document.getElementById(id);
 
 let docente = null;
 
@@ -546,25 +524,28 @@ try {
 
 }
 
-if (!docente || !docente.nombre) {
+if (
+    !docente ||
+    !docente.nombre ||
+    !Array.isArray(docente.grupos)
+) {
 
     window.location.replace("acceso-docente.html");
-
-} else {
-
-    document.getElementById(
-        "bienvenidaDocente"
-    ).textContent =
-        "¡Bienvenido, " + docente.nombre + "!";
 
 }
 
 
 // ===================================
-// 2. VARIABLES GENERALES
+// 2. GRUPOS AUTORIZADOS EN LA DEMO
 // ===================================
 
-const $ = id => document.getElementById(id);
+const gruposPermitidos = Array.isArray(docente?.grupos)
+    ? [...new Set(
+        docente.grupos
+            .map(grupo => String(grupo).trim().toUpperCase())
+            .filter(Boolean)
+      )]
+    : [];
 
 let hojas = {};
 
@@ -574,7 +555,191 @@ let asignaciones = [];
 
 
 // ===================================
-// 3. LIMPIAR FORMULARIO
+// 3. MOSTRAR DOCENTE
+// ===================================
+
+if (docente && docente.nombre) {
+
+    $("bienvenidaDocente").textContent =
+        "¡Bienvenido, " + docente.nombre + "!";
+
+    $("gruposAsignados").textContent =
+        gruposPermitidos.length
+            ? "Grupos asignados: " +
+              gruposPermitidos.join(", ")
+            : "No tienes grupos asignados.";
+
+    $("listaGrupos").textContent =
+        gruposPermitidos.length
+            ? gruposPermitidos.join(" | ")
+            : "No hay grupos asignados.";
+
+}
+
+
+// ===================================
+// 4. NORMALIZAR GRUPO
+// ===================================
+
+function normalizarGrupo(grupo) {
+
+    return String(grupo || "")
+        .trim()
+        .toUpperCase();
+
+}
+
+
+// ===================================
+// 5. CARGAR ESTUDIANTES
+// ===================================
+
+async function cargarEstudiantes() {
+
+    try {
+
+        if (typeof XLSX === "undefined") {
+
+            throw new Error(
+                "No se pudo cargar el lector de Excel."
+            );
+
+        }
+
+        const respuesta = await fetch(
+            "estudiantes.xlsx?v=" + Date.now(),
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                "No se encontró estudiantes.xlsx."
+            );
+
+        }
+
+        const contenido =
+            await respuesta.arrayBuffer();
+
+        const libro = XLSX.read(contenido, {
+            type: "array"
+        });
+
+        hojas = {};
+
+        for (const nombreHoja of libro.SheetNames) {
+
+            const grupo =
+                normalizarGrupo(nombreHoja);
+
+            // MOSTRAR SOLO GRUPOS ASIGNADOS
+
+            if (!gruposPermitidos.includes(grupo)) {
+
+                continue;
+
+            }
+
+            const hoja = libro.Sheets[nombreHoja];
+
+            const filas = XLSX.utils.sheet_to_json(
+                hoja,
+                {
+                    header: 1,
+                    raw: false,
+                    defval: ""
+                }
+            );
+
+            hojas[grupo] = filas
+                .slice(1)
+                .filter(fila =>
+                    String(fila[0]).trim() &&
+                    String(fila[1]).trim()
+                )
+                .map(fila => [
+
+                    String(fila[0]).trim(),
+
+                    String(fila[1]).trim(),
+
+                    String(fila[2] || "").trim()
+
+                ]);
+
+        }
+
+        configurarSelectores();
+
+        $("estadoCarga").textContent =
+            "Lista de estudiantes cargada.";
+
+    } catch (error) {
+
+        console.error(error);
+
+        $("estadoCarga").textContent =
+            "No fue posible cargar los estudiantes.";
+
+    }
+
+}
+
+
+// ===================================
+// 6. CONFIGURAR SELECTORES
+// ===================================
+
+function configurarSelectores() {
+
+    const selectorGrupo = $("grupo");
+
+    const selectorDestino = $("destino");
+
+    selectorGrupo.replaceChildren();
+
+    selectorDestino.replaceChildren();
+
+    const disponibles = Object.keys(hojas);
+
+    if (disponibles.length === 0) {
+
+        selectorGrupo.add(
+            new Option("Sin grupos disponibles", "")
+        );
+
+        selectorDestino.add(
+            new Option("Sin grupos disponibles", "")
+        );
+
+        $("alumnos").replaceChildren();
+
+        return;
+
+    }
+
+    disponibles.forEach(grupo => {
+
+        selectorGrupo.add(
+            new Option(grupo, grupo)
+        );
+
+        selectorDestino.add(
+            new Option(grupo, grupo)
+        );
+
+    });
+
+    mostrarEstudiantes();
+
+}
+
+
+// ===================================
+// 7. LIMPIAR FORMULARIO
 // ===================================
 
 function limpiarFormulario() {
@@ -582,14 +747,16 @@ function limpiarFormulario() {
     estudianteEditando = -1;
 
     $("nombre").value = "";
+
     $("matricula").value = "";
+
     $("correo").value = "";
 
 }
 
 
 // ===================================
-// 4. MOSTRAR ESTUDIANTES
+// 8. MOSTRAR ESTUDIANTES
 // ===================================
 
 function mostrarEstudiantes() {
@@ -658,101 +825,11 @@ function mostrarEstudiantes() {
 
     });
 
-    $("estado").textContent =
-        estudiantes.length +
-        " estudiantes registrados en " +
-        grupo;
-
 }
 
 
 // ===================================
-// 5. CARGAR EXCEL
-// ===================================
-
-$("excel").addEventListener("change", async event => {
-
-    const archivo = event.target.files[0];
-
-    if (!archivo) return;
-
-    try {
-
-        if (typeof XLSX === "undefined") {
-
-            throw new Error(
-                "No se pudo cargar el lector de Excel"
-            );
-
-        }
-
-        const contenido = await archivo.arrayBuffer();
-
-        const libro = XLSX.read(contenido, {
-            type: "array"
-        });
-
-        hojas = {};
-
-        for (const nombreHoja of libro.SheetNames) {
-
-            const hoja = libro.Sheets[nombreHoja];
-
-            const filas = XLSX.utils.sheet_to_json(
-                hoja,
-                {
-                    header: 1,
-                    raw: false,
-                    defval: ""
-                }
-            );
-
-            hojas[nombreHoja] = filas
-                .slice(1)
-                .filter(fila =>
-                    String(fila[0]).trim() &&
-                    String(fila[1]).trim()
-                )
-                .map(fila => [
-
-                    String(fila[0]).trim(),
-
-                    String(fila[1]).trim(),
-
-                    String(fila[2] || "").trim()
-
-                ]);
-
-        }
-
-        const selector = $("grupo");
-
-        selector.replaceChildren();
-
-        Object.keys(hojas).forEach(nombre => {
-
-            const opcion = new Option(nombre, nombre);
-
-            selector.add(opcion);
-
-        });
-
-        limpiarFormulario();
-
-        mostrarEstudiantes();
-
-    } catch (error) {
-
-        $("estado").textContent =
-            "Error al leer Excel: " + error.message;
-
-    }
-
-});
-
-
-// ===================================
-// 6. CAMBIAR GRUPO
+// 9. CAMBIAR GRUPO
 // ===================================
 
 $("grupo").addEventListener("change", () => {
@@ -765,7 +842,7 @@ $("grupo").addEventListener("change", () => {
 
 
 // ===================================
-// 7. GUARDAR ESTUDIANTE
+// 10. GUARDAR ESTUDIANTE
 // ===================================
 
 $("guardar").addEventListener("click", () => {
@@ -818,7 +895,7 @@ $("guardar").addEventListener("click", () => {
 
 
 // ===================================
-// 8. CANCELAR EDICIÓN
+// 11. CANCELAR EDICIÓN
 // ===================================
 
 $("cancelar").addEventListener("click", () => {
@@ -829,14 +906,14 @@ $("cancelar").addEventListener("click", () => {
 
 
 // ===================================
-// 9. DESCARGAR EXCEL
+// 12. DESCARGAR EXCEL
 // ===================================
 
 $("exportar").addEventListener("click", () => {
 
     if (Object.keys(hojas).length === 0) {
 
-        alert("Primero selecciona un archivo Excel.");
+        alert("No hay grupos disponibles.");
 
         return;
 
@@ -867,16 +944,19 @@ $("exportar").addEventListener("click", () => {
         }
     );
 
+    // Solo exporta los grupos visibles
+    // de este docente.
+
     XLSX.writeFile(
         libro,
-        "estudiantes.xlsx"
+        "estudiantes-docente.xlsx"
     );
 
 });
 
 
 // ===================================
-// 10. IMPORTAR RESULTADOS
+// 13. IMPORTAR RESULTADOS
 // ===================================
 
 $("csv").addEventListener("change", async event => {
@@ -936,26 +1016,26 @@ $("csv").addEventListener("change", async event => {
 
 
 // ===================================
-// 11. AGREGAR RETROALIMENTACIÓN
+// 14. AGREGAR RETROALIMENTACIÓN
 // ===================================
 
 $("agregar").addEventListener("click", () => {
 
-    const destino = $("destino").value.trim();
+    const destino = $("destino").value;
 
     const actividad = $("actividad").value.trim();
 
     const url = $("url").value.trim();
 
     if (
-        !destino ||
+        !hojas[destino] ||
         !actividad ||
         !/^https:\/\//i.test(url)
     ) {
 
         alert(
-            "Completa el destinatario, " +
-            "la actividad y un enlace HTTPS."
+            "Selecciona un grupo asignado, " +
+            "escribe la actividad y un enlace HTTPS."
         );
 
         return;
@@ -985,15 +1065,15 @@ $("agregar").addEventListener("click", () => {
 
     $("asignaciones").appendChild(elemento);
 
-    $("destino").value = "";
     $("actividad").value = "";
+
     $("url").value = "";
 
 });
 
 
 // ===================================
-// 12. DESCARGAR ASIGNACIONES
+// 15. DESCARGAR ASIGNACIONES
 // ===================================
 
 $("exportarAsignaciones")
@@ -1037,7 +1117,7 @@ $("exportarAsignaciones")
 
 
 // ===================================
-// 13. CERRAR SESIÓN
+// 16. CERRAR SESIÓN
 // ===================================
 
 function cerrarSesion() {
@@ -1045,6 +1125,17 @@ function cerrarSesion() {
     sessionStorage.removeItem("siraDocenteDemo");
 
     window.location.replace("index.html");
+
+}
+
+
+// ===================================
+// 17. INICIAR PANEL
+// ===================================
+
+if (docente && Array.isArray(docente.grupos)) {
+
+    cargarEstudiantes();
 
 }
 
