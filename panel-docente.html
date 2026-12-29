@@ -4,7 +4,6 @@
 <head>
 
 <meta charset="UTF-8">
-
 <meta name="viewport"
 content="width=device-width, initial-scale=1.0">
 
@@ -126,6 +125,33 @@ select:focus-visible {
     line-height: 1.6;
 }
 
+.botones-grupos {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(130px, 1fr)
+    );
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.boton-grupo {
+    background: #1554a0;
+    color: white;
+    border-radius: 12px;
+    padding: 22px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.boton-grupo.activo {
+    background: #138044;
+}
+
+[hidden] {
+    display: none !important;
+}
+
 .tabla {
     overflow-x: auto;
     margin-top: 20px;
@@ -185,6 +211,8 @@ footer {
 
 <body>
 
+<!-- ENCABEZADO -->
+
 <header>
 
 <img
@@ -225,39 +253,35 @@ Consultando grupos asignados...
 <h2>👥 Mis grupos</h2>
 
 <p>
-Estos son los grupos asignados a tu registro.
+Selecciona uno de tus grupos para consultar
+y administrar sus estudiantes.
 </p>
 
-<div id="listaGrupos" class="aviso">
-No hay grupos disponibles.
+<div id="listaGrupos" class="botones-grupos">
+</div>
+
+<div id="estadoCarga" class="aviso" role="status">
+Cargando grupos...
 </div>
 
 </section>
 
-<!-- ESTUDIANTES -->
+<!-- MIS ESTUDIANTES -->
 
-<section class="tarjeta">
+<section
+    class="tarjeta"
+    id="seccionEstudiantes"
+    hidden
+>
 
-<h2>📝 Mis estudiantes</h2>
+<h2 id="tituloEstudiantes">
+📝 Mis estudiantes
+</h2>
 
 <p>
 Consulta y administra los estudiantes
-de tus grupos asignados.
+del grupo seleccionado.
 </p>
-
-<div id="estadoCarga" class="aviso">
-Cargando lista de estudiantes...
-</div>
-
-<label for="grupo">
-Seleccionar grupo
-</label>
-
-<select id="grupo">
-<option value="">
-Cargando grupos...
-</option>
-</select>
 
 <div class="tabla">
 
@@ -283,9 +307,16 @@ Cargando grupos...
 
 <!-- ADMINISTRAR ESTUDIANTES -->
 
-<section class="tarjeta">
+<section
+    class="tarjeta"
+    id="seccionAdministrar"
+    hidden
+>
 
 <h2>➕ Administrar estudiantes</h2>
+
+<p id="grupoActual">
+</p>
 
 <div class="formulario">
 
@@ -361,16 +392,16 @@ Cancelar edición
 </button>
 
 <div class="advertencia">
-Los cambios realizados aquí no actualizan
-automáticamente el Excel publicado en GitHub.
-La descarga es una copia de trabajo.
+Los cambios realizados en este panel
+no actualizan automáticamente
+el Excel publicado en GitHub.
 </div>
 
 </section>
 
 <!-- RESULTADOS -->
 
-<section class="tarjeta">
+<section class="tarjeta" id="seccionResultados" hidden>
 
 <h2>📊 Actividades realizadas</h2>
 
@@ -403,25 +434,13 @@ Todavía no se han importado resultados.
 
 <!-- RETROALIMENTACIÓN -->
 
-<section class="tarjeta">
+<section class="tarjeta" id="seccionRetroalimentacion" hidden>
 
 <h2>🎯 Asignar actividades de retroalimentación</h2>
 
+<p id="grupoRetroalimentacion"></p>
+
 <div class="formulario">
-
-<div>
-
-<label for="destino">
-Grupo asignado
-</label>
-
-<select id="destino">
-<option value="">
-Selecciona un grupo
-</option>
-</select>
-
-</div>
 
 <div>
 
@@ -475,7 +494,7 @@ Descargar asignaciones
 <ul id="asignaciones"></ul>
 
 <div class="aviso">
-Las asignaciones se preparan aquí,
+Las actividades se preparan aquí,
 pero todavía no aparecen automáticamente
 en el panel del estudiante.
 </div>
@@ -483,6 +502,8 @@ en el panel del estudiante.
 </section>
 
 </main>
+
+<!-- CERRAR SESIÓN -->
 
 <div class="cerrar">
 
@@ -536,49 +557,7 @@ if (
 
 
 // ===================================
-// 2. GRUPOS AUTORIZADOS EN LA DEMO
-// ===================================
-
-const gruposPermitidos = Array.isArray(docente?.grupos)
-    ? [...new Set(
-        docente.grupos
-            .map(grupo => String(grupo).trim().toUpperCase())
-            .filter(Boolean)
-      )]
-    : [];
-
-let hojas = {};
-
-let estudianteEditando = -1;
-
-let asignaciones = [];
-
-
-// ===================================
-// 3. MOSTRAR DOCENTE
-// ===================================
-
-if (docente && docente.nombre) {
-
-    $("bienvenidaDocente").textContent =
-        "¡Bienvenido, " + docente.nombre + "!";
-
-    $("gruposAsignados").textContent =
-        gruposPermitidos.length
-            ? "Grupos asignados: " +
-              gruposPermitidos.join(", ")
-            : "No tienes grupos asignados.";
-
-    $("listaGrupos").textContent =
-        gruposPermitidos.length
-            ? gruposPermitidos.join(" | ")
-            : "No hay grupos asignados.";
-
-}
-
-
-// ===================================
-// 4. NORMALIZAR GRUPO
+// 2. VARIABLES
 // ===================================
 
 function normalizarGrupo(grupo) {
@@ -589,9 +568,44 @@ function normalizarGrupo(grupo) {
 
 }
 
+const gruposPermitidos = Array.isArray(docente?.grupos)
+    ? [...new Set(
+        docente.grupos
+            .map(normalizarGrupo)
+            .filter(Boolean)
+      )]
+    : [];
+
+let hojas = {};
+
+let grupoSeleccionado = "";
+
+let estudianteEditando = -1;
+
+let asignaciones = [];
+
 
 // ===================================
-// 5. CARGAR ESTUDIANTES
+// 3. BIENVENIDA
+// ===================================
+
+if (docente && docente.nombre) {
+
+    $("bienvenidaDocente").textContent =
+        "¡Bienvenido, " + docente.nombre + "!";
+
+    $("gruposAsignados").textContent =
+        gruposPermitidos.length
+            ? "Tienes asignados " +
+              gruposPermitidos.length +
+              " grupo(s)."
+            : "No tienes grupos asignados.";
+
+}
+
+
+// ===================================
+// 4. CARGAR EXCEL
 // ===================================
 
 async function cargarEstudiantes() {
@@ -635,18 +649,14 @@ async function cargarEstudiantes() {
             const grupo =
                 normalizarGrupo(nombreHoja);
 
-            // MOSTRAR SOLO GRUPOS ASIGNADOS
-
             if (!gruposPermitidos.includes(grupo)) {
 
                 continue;
 
             }
 
-            const hoja = libro.Sheets[nombreHoja];
-
             const filas = XLSX.utils.sheet_to_json(
-                hoja,
+                libro.Sheets[nombreHoja],
                 {
                     header: 1,
                     raw: false,
@@ -672,17 +682,19 @@ async function cargarEstudiantes() {
 
         }
 
-        configurarSelectores();
+        crearBotonesGrupos();
 
         $("estadoCarga").textContent =
-            "Lista de estudiantes cargada.";
+            Object.keys(hojas).length
+                ? "Selecciona un grupo para continuar."
+                : "No hay listas disponibles para tus grupos.";
 
     } catch (error) {
 
         console.error(error);
 
         $("estadoCarga").textContent =
-            "No fue posible cargar los estudiantes.";
+            "No fue posible cargar los grupos.";
 
     }
 
@@ -690,50 +702,92 @@ async function cargarEstudiantes() {
 
 
 // ===================================
-// 6. CONFIGURAR SELECTORES
+// 5. CREAR BOTONES DE GRUPOS
 // ===================================
 
-function configurarSelectores() {
+function crearBotonesGrupos() {
 
-    const selectorGrupo = $("grupo");
+    const contenedor = $("listaGrupos");
 
-    const selectorDestino = $("destino");
+    contenedor.replaceChildren();
 
-    selectorGrupo.replaceChildren();
+    gruposPermitidos.forEach(grupo => {
 
-    selectorDestino.replaceChildren();
+        const boton = document.createElement("button");
 
-    const disponibles = Object.keys(hojas);
+        boton.type = "button";
 
-    if (disponibles.length === 0) {
+        boton.className = "boton-grupo";
 
-        selectorGrupo.add(
-            new Option("Sin grupos disponibles", "")
+        boton.textContent = grupo;
+
+        boton.addEventListener("click", () => {
+
+            seleccionarGrupo(grupo);
+
+        });
+
+        contenedor.appendChild(boton);
+
+    });
+
+}
+
+
+// ===================================
+// 6. SELECCIONAR GRUPO
+// ===================================
+
+function seleccionarGrupo(grupo) {
+
+    if (!hojas[grupo]) {
+
+        alert(
+            "No hay lista de estudiantes " +
+            "disponible para este grupo."
         );
-
-        selectorDestino.add(
-            new Option("Sin grupos disponibles", "")
-        );
-
-        $("alumnos").replaceChildren();
 
         return;
 
     }
 
-    disponibles.forEach(grupo => {
+    grupoSeleccionado = grupo;
 
-        selectorGrupo.add(
-            new Option(grupo, grupo)
-        );
+    document.querySelectorAll(".boton-grupo")
+        .forEach(boton => {
 
-        selectorDestino.add(
-            new Option(grupo, grupo)
-        );
+            boton.classList.toggle(
+                "activo",
+                boton.textContent === grupo
+            );
 
-    });
+        });
+
+    $("seccionEstudiantes").hidden = false;
+
+    $("seccionAdministrar").hidden = false;
+
+    $("seccionResultados").hidden = false;
+
+    $("seccionRetroalimentacion").hidden = false;
+
+    $("tituloEstudiantes").textContent =
+        "📝 Mis estudiantes | Grupo " + grupo;
+
+    $("grupoActual").textContent =
+        "Grupo seleccionado: " + grupo;
+
+    $("grupoRetroalimentacion").textContent =
+        "Actividades para el grupo " + grupo;
+
+    limpiarFormulario();
 
     mostrarEstudiantes();
+
+    $("seccionEstudiantes").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 
 }
 
@@ -761,9 +815,8 @@ function limpiarFormulario() {
 
 function mostrarEstudiantes() {
 
-    const grupo = $("grupo").value;
-
-    const estudiantes = hojas[grupo] || [];
+    const estudiantes =
+        hojas[grupoSeleccionado] || [];
 
     const tabla = $("alumnos");
 
@@ -797,6 +850,10 @@ function mostrarEstudiantes() {
 
             $("correo").value = estudiante[2];
 
+            $("seccionAdministrar").scrollIntoView({
+                behavior: "smooth"
+            });
+
         };
 
         const eliminar = document.createElement("button");
@@ -829,25 +886,10 @@ function mostrarEstudiantes() {
 
 
 // ===================================
-// 9. CAMBIAR GRUPO
-// ===================================
-
-$("grupo").addEventListener("change", () => {
-
-    limpiarFormulario();
-
-    mostrarEstudiantes();
-
-});
-
-
-// ===================================
-// 10. GUARDAR ESTUDIANTE
+// 9. GUARDAR ESTUDIANTE
 // ===================================
 
 $("guardar").addEventListener("click", () => {
-
-    const grupo = $("grupo").value;
 
     const nombre = $("nombre").value.trim();
 
@@ -856,9 +898,9 @@ $("guardar").addEventListener("click", () => {
     const correo = $("correo").value.trim();
 
     if (
+        !grupoSeleccionado ||
         !nombre ||
-        !matricula ||
-        !hojas[grupo]
+        !matricula
     ) {
 
         alert(
@@ -878,11 +920,11 @@ $("guardar").addEventListener("click", () => {
 
     if (estudianteEditando < 0) {
 
-        hojas[grupo].push(estudiante);
+        hojas[grupoSeleccionado].push(estudiante);
 
     } else {
 
-        hojas[grupo][estudianteEditando] =
+        hojas[grupoSeleccionado][estudianteEditando] =
             estudiante;
 
     }
@@ -895,7 +937,7 @@ $("guardar").addEventListener("click", () => {
 
 
 // ===================================
-// 11. CANCELAR EDICIÓN
+// 10. CANCELAR EDICIÓN
 // ===================================
 
 $("cancelar").addEventListener("click", () => {
@@ -906,14 +948,14 @@ $("cancelar").addEventListener("click", () => {
 
 
 // ===================================
-// 12. DESCARGAR EXCEL
+// 11. DESCARGAR EXCEL
 // ===================================
 
 $("exportar").addEventListener("click", () => {
 
-    if (Object.keys(hojas).length === 0) {
+    if (!grupoSeleccionado) {
 
-        alert("No hay grupos disponibles.");
+        alert("Primero selecciona un grupo.");
 
         return;
 
@@ -921,42 +963,36 @@ $("exportar").addEventListener("click", () => {
 
     const libro = XLSX.utils.book_new();
 
-    Object.entries(hojas).forEach(
-        ([nombreHoja, estudiantes]) => {
+    // Exporta únicamente el grupo seleccionado.
 
-            const filas = [
+    const filas = [
 
-                ["NOMBRE", "MATRÍCULA", "CORREO"],
+        ["NOMBRE", "MATRÍCULA", "CORREO"],
 
-                ...estudiantes
+        ...hojas[grupoSeleccionado]
 
-            ];
+    ];
 
-            const hoja =
-                XLSX.utils.aoa_to_sheet(filas);
+    const hoja = XLSX.utils.aoa_to_sheet(filas);
 
-            XLSX.utils.book_append_sheet(
-                libro,
-                hoja,
-                nombreHoja
-            );
-
-        }
+    XLSX.utils.book_append_sheet(
+        libro,
+        hoja,
+        grupoSeleccionado
     );
-
-    // Solo exporta los grupos visibles
-    // de este docente.
 
     XLSX.writeFile(
         libro,
-        "estudiantes-docente.xlsx"
+        "estudiantes-" +
+        grupoSeleccionado +
+        ".xlsx"
     );
 
 });
 
 
 // ===================================
-// 13. IMPORTAR RESULTADOS
+// 12. IMPORTAR RESULTADOS
 // ===================================
 
 $("csv").addEventListener("change", async event => {
@@ -1016,26 +1052,24 @@ $("csv").addEventListener("change", async event => {
 
 
 // ===================================
-// 14. AGREGAR RETROALIMENTACIÓN
+// 13. AGREGAR RETROALIMENTACIÓN
 // ===================================
 
 $("agregar").addEventListener("click", () => {
-
-    const destino = $("destino").value;
 
     const actividad = $("actividad").value.trim();
 
     const url = $("url").value.trim();
 
     if (
-        !hojas[destino] ||
+        !grupoSeleccionado ||
         !actividad ||
         !/^https:\/\//i.test(url)
     ) {
 
         alert(
-            "Selecciona un grupo asignado, " +
-            "escribe la actividad y un enlace HTTPS."
+            "Selecciona un grupo, escribe " +
+            "la actividad y un enlace HTTPS."
         );
 
         return;
@@ -1043,7 +1077,7 @@ $("agregar").addEventListener("click", () => {
     }
 
     asignaciones.push([
-        destino,
+        grupoSeleccionado,
         actividad,
         url
     ]);
@@ -1055,7 +1089,7 @@ $("agregar").addEventListener("click", () => {
     enlace.href = url;
 
     enlace.textContent =
-        destino + ": " + actividad;
+        grupoSeleccionado + ": " + actividad;
 
     enlace.target = "_blank";
 
@@ -1073,7 +1107,7 @@ $("agregar").addEventListener("click", () => {
 
 
 // ===================================
-// 15. DESCARGAR ASIGNACIONES
+// 14. DESCARGAR ASIGNACIONES
 // ===================================
 
 $("exportarAsignaciones")
@@ -1091,7 +1125,7 @@ $("exportarAsignaciones")
 
     const filas = [
 
-        ["DESTINO", "ACTIVIDAD", "ENLACE"],
+        ["GRUPO", "ACTIVIDAD", "ENLACE"],
 
         ...asignaciones
 
@@ -1117,7 +1151,7 @@ $("exportarAsignaciones")
 
 
 // ===================================
-// 16. CERRAR SESIÓN
+// 15. CERRAR SESIÓN
 // ===================================
 
 function cerrarSesion() {
@@ -1130,7 +1164,7 @@ function cerrarSesion() {
 
 
 // ===================================
-// 17. INICIAR PANEL
+// 16. INICIAR PANEL
 // ===================================
 
 if (docente && Array.isArray(docente.grupos)) {
